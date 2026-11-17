@@ -1,6 +1,6 @@
 # 智能无人系统课程项目
 
-本仓库汇总课程实验资料与代码，板端相机功能位于独立的 RDK X5 ROS 2 工作空间中。
+本仓库汇总智能无人系统课程实验资料与代码，包括 FAST_LIO 雷达惯性里程计、SUPER 自主导航与仿真，以及独立的 RDK X5 板端相机工作空间。ROS 2 Humble Docker 镜像已成功构建，SUPER 与 FAST_LIO 均已在容器内编译通过；仿真与雷达运行待实际使用时验证。
 
 ## 仓库结构
 
@@ -8,6 +8,13 @@
 Intelligent_Unmanned_System/
 ├── README.md
 ├── .gitignore
+├── FAST_LIO/                  # ROS 2 雷达惯性里程计源码
+├── SUPER/                     # 自主导航、轨迹规划与无人机仿真源码
+├── docker/                    # ROS 2 Humble 实验环境配置
+│   ├── Dockerfile
+│   ├── compose.yaml
+│   ├── enter.sh
+│   └── README.md
 ├── exp/
 │   ├── exp1/
 │   ├── exp2/
@@ -30,7 +37,34 @@ Intelligent_Unmanned_System/
 | [exp/exp2](exp/exp2/) | PyTorch 神经网络手写数字识别；[运行说明](exp/exp2/README.md) |
 | [exp/exp8](exp/exp8/) | ROS 图像传输与视觉巡线实验资料 |
 | [exp/exp9](exp/exp9/) | AI 深度学习视觉巡线实验资料 |
-| [exp/exp10](exp/exp10/) | 仿真环境构建、自主导航基础验证及 SUPER 编译修复记录 |
+| [exp/exp10](exp/exp10/) | 本次实验：仿真环境构建、自主导航基础验证及 SUPER 编译修复记录；源码见 `SUPER/`、`FAST_LIO/` |
+
+## 本次实验源码与 Docker 环境
+
+| 目录 | 用途与当前状态 |
+| --- | --- |
+| [FAST_LIO](FAST_LIO/README.md) | 当前为 ROS 2 分支，提供 LiDAR 与 IMU 融合定位、点云建图；依赖 `livox_ros_driver2` 和 `include/ikd-Tree` 子模块 |
+| [SUPER](SUPER/README.md) | 包含 `super_planner`、`rog_map`、`mission_planner` 和 `mars_uav_sim`；当前包配置已选择 ROS 2，并保留本地编译修复 |
+| [docker](docker/README.md) | 基于 Ubuntu 22.04 / ROS 2 Humble 的 SUPER 环境，提供 Compose 服务和 X11 图形界面入口 |
+
+在仓库根目录构建镜像并进入图形实验环境：
+
+```bash
+docker compose -f docker/compose.yaml build
+bash docker/enter.sh
+```
+
+`enter.sh` 需要 Ubuntu 本机桌面会话、X11 授权及 `xauth`。两份源码分别挂载到容器内 `/workspace/SUPER` 和 `/workspace/FAST_LIO`，构建产物保存在宿主机对应目录下。镜像包含 Livox-SDK2 与 `livox_ros_driver2`，FAST_LIO 编译前需加载 `/opt/livox_ws/install/setup.bash`。容器内构建和仿真命令、无图形模式及当前限制见 [Docker 环境说明](docker/README.md)。
+
+### 源码版本管理
+
+`FAST_LIO/` 与 `SUPER/` 以普通源码目录纳入课程仓库，包含本次实验的 ROS 2 编译修复；FAST_LIO 的 `include/ikd-Tree` 也随源码保存。克隆本课程仓库即可取得完整源码，无需额外初始化子模块。各项目原有许可证与说明保留。
+
+导入来源：FAST_LIO 为 `https://github.com/hku-mars/FAST_LIO` 的 ROS2 分支，基于提交 `a4743b095409588842a5b30ddfa27e29d2f99164`；SUPER 为 `https://github.com/hku-mars/SUPER`，基于提交 `2ad3419c127a617c6d7df6925e81a14175a9c096`；ikd-Tree 基于提交 `e2e3f4e9d3b95a9e66b1ba83dc98d4a05ed8a3c4`。本次导入时原嵌套仓库 Git 元数据已在本机仓库外备份。
+
+### 生成文件管理
+
+`.gitignore` 排除构建产物、运行日志、rosbag、FAST_LIO 生成点云以及本机 Docker 配置。实验二已有结果、SUPER 仿真地图和日志分析脚本保留；Dockerfile、Compose 配置和脚本应纳入版本管理。本机变量可写入 `docker/.env`，授权文件由入口脚本临时生成并自动清理。
 
 ## RDK X5 板端工作空间
 

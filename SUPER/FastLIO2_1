@@ -1,0 +1,9 @@
+/home/myw/FAST_LIO/
+├── src/                    ← 核心算法实现（3 个编译单元）
+├── include/                ← 数学库 + 自建数据结构（含两个重量级第三方库）
+├── config/                 ← 5 种雷达的调参文件
+├── launch/                 ← ROS2 启动文件
+├── msg/Pose6D.msg          ← 自定义消息
+├── PCD/  Log/              ← 点云保存 / 运行日志输出目录
+├── doc/  rviz/  rviz_cfg/  ← 文档与可视化配置
+└── CMakeLists.txt  package.xml

@@ -1,0 +1,74 @@
+#!/usr/bin/env bash
+# Pre-commit hook: keep AGENTS.md and CLAUDE.md in sync with CODEBUDDY.md.
+#
+# CODEBUDDY.md is the single source of truth. The other two files are thin
+# pointers that redirect AI tools to it. This hook regenerates them from a
+# canonical template whenever they are missing or have drifted, and re-stages
+# the result so the commit stays self-consistent.
+#
+# Idempotent: safe to run repeatedly; only writes when content actually changes.
+set -euo pipefail
+
+cd "$(git rev-parse --show-toplevel)"
+
+# If CODEBUDDY.md is not tracked (or being removed), leave the pointers alone.
+if ! git ls-files --error-unmatch CODEBUDDY.md >/dev/null 2>&1; then
+  exit 0
+fi
+
+# Regenerate pointer files only when CODEBUDDY.md is part of this commit, OR a
+# pointer file is already staged for modification. This avoids touching working
+# state on unrelated commits.
+staged_files=$(git diff --cached --name-only --diff-filter=ACMR | sort)
+needs_sync=0
+case "$staged_files" in
+  *"CODEBUDDY.md"*) needs_sync=1 ;;
+  *"AGENTS.md"*)    needs_sync=1 ;;
+  *"CLAUDE.md"*)    needs_sync=1 ;;
+esac
+if [ "$needs_sync" -eq 0 ]; then
+  exit 0
+fi
+
+# Args: $1 = target file (e.g. CODEBUDDY.md), $2 = destination filename (e.g.
+# AGENTS.md), $3 = tool label prose, $4 = path to write the content to (may be
+# a temp file — the header must still use the real destination name from $2).
+write_pointer() {
+  local target="$1"
+  local dest_name="$2"
+  local tool_label="$3"
+  local write_path="$4"
+
+  cat > "$write_path" <<EOF
+# ${dest_name}
+
+This repository's canonical guidance for AI coding agents lives in [\`$target\`](./$target).
+
+Read that file for build commands, architecture, ROS1/ROS2 dual-target patterns, and logging/testing notes. \`$target\` is the single source of truth — this file exists only so $tool_label are redirected there. Do not duplicate content here; update \`$target\` instead.
+EOF
+}
+
+changed=0
+for pair in \
+  "CODEBUDDY.md:AGENTS.md:agents looking for AGENTS.md" \
+  "CODEBUDDY.md:CLAUDE.md:Claude Code (and similar tools that look for CLAUDE.md)"; do
+  target=${pair%%:*}
+  rest=${pair#*:}
+  dest_name=${rest%%:*}
+  label=${rest#*:}
+
+  tmp=$(mktemp)
+  write_pointer "$target" "$dest_name" "$label" "$tmp"
+  if [ ! -f "$dest_name" ] || ! diff -q "$tmp" "$dest_name" >/dev/null 2>&1; then
+    cp "$tmp" "$dest_name"
+    git add "$dest_name"
+    changed=1
+    echo "pre-commit: synced $dest_name -> $target"
+  fi
+  rm -f "$tmp"
+done
+
+if [ "$changed" -eq 1 ]; then
+  echo "pre-commit: pointer files re-synced to CODEBUDDY.md and re-staged."
+fi
+exit 0
