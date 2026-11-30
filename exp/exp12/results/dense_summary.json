@@ -1,0 +1,63 @@
+{
+  "command_csv": "/home/mplus0/workspace/Intelligent_Unmanned_System/exp/exp12/runs_check_FBoWgvcU/dense/command.csv",
+  "samples": 4167,
+  "zero_rows_removed": 0,
+  "first_command_s": 1.400238513946533,
+  "last_command_s": 43.06564974784851,
+  "command_span_s": 41.66541123390198,
+  "max_command_gap_s": 0.011195898056030273,
+  "mean_speed_m_s": 5.2044836217854575,
+  "peak_speed_m_s": 8.001300577036016,
+  "peak_acceleration_m_s2": 15.389961462168412,
+  "backup_samples": 367,
+  "backup_percent": 8.80729541636669,
+  "warnings": [],
+  "metric_scope": "Command samples, not measured odometry. Span is not total mission duration. Arrival/collision requires separate evidence.",
+  "timing_csv": "/home/mplus0/workspace/Intelligent_Unmanned_System/exp/exp12/runs_check_FBoWgvcU/dense/timing.csv",
+  "replan_timing_rows": 630,
+  "timing_ms": {
+    "EPX_TRAJ_FRONTEND": {
+      "mean": 9.088358595238095,
+      "p95": 16.520654999999998,
+      "max": 27.8175
+    },
+    "EXP_TRAJ_OPT": {
+      "mean": 14.97697895873016,
+      "p95": 36.70993499999999,
+      "max": 100.51899999999999
+    },
+    "GENERATE_EXP_TRAJ": {
+      "mean": 24.177041066666668,
+      "p95": 47.90570499999998,
+      "max": 115.34800000000001
+    },
+    "BACK_TRAJ_FRONTEND": {
+      "mean": 6.478648749206349,
+      "p95": 14.388869999999994,
+      "max": 26.2258
+    },
+    "BACK_TRAJ_OPT": {
+      "mean": 3.0043793984126985,
+      "p95": 10.726339999999997,
+      "max": 37.4083
+    },
+    "GENERATE_BACK_TRAJ": {
+      "mean": 12.77532381904762,
+      "p95": 26.68398,
+      "max": 67.3945
+    },
+    "TOTAL_REPLAN": {
+      "mean": 37.01102471111111,
+      "p95": 69.03894499999988,
+      "max": 115.396
+    },
+    "VISUALIZATION": {
+      "mean": 0.21144422539682536,
+      "p95": 0.32365524999999995,
+      "max": 0.7825179999999999
+    }
+  },
+  "command_sha256": "698be5a36f2864f43354d75d80c16e225c11984122c30d0e81bc2021fa7711dc",
+  "timing_sha256": "f3c9f743db2eb3aa1bdd096902be269f66d8c33f484a6cf59f81b31603a54856",
+  "source_state": "b6d35ca before backup switch fix; backup_traj_en=true"
+}

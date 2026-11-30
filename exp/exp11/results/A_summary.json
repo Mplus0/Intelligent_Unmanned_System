@@ -1,0 +1,65 @@
+{
+  "command_csv": "/home/mplus0/workspace/Intelligent_Unmanned_System/exp/exp11/runs_check_lqipyo0q/A/command.csv",
+  "samples": 1941,
+  "zero_rows_removed": 0,
+  "first_command_s": 0.140064239501953,
+  "last_command_s": 20.81047034263611,
+  "command_span_s": 20.670406103134155,
+  "max_command_gap_s": 0.8200316429138184,
+  "mean_speed_m_s": 2.669125941456652,
+  "peak_speed_m_s": 5.000313452984714,
+  "peak_acceleration_m_s2": 5.015588457120789,
+  "backup_samples": 7,
+  "backup_percent": 0.36063884595569295,
+  "warnings": [
+    "Command gaps > 0.1 s: log span includes gaps; sample mean is not a time-weighted mission mean."
+  ],
+  "metric_scope": "Command samples, not measured odometry. Span is not total mission duration. Arrival/collision requires separate evidence.",
+  "timing_csv": "/home/mplus0/workspace/Intelligent_Unmanned_System/exp/exp11/runs_check_lqipyo0q/A/timing.csv",
+  "replan_timing_rows": 292,
+  "timing_ms": {
+    "EPX_TRAJ_FRONTEND": {
+      "mean": 1.6066042191780823,
+      "p95": 3.442440499999999,
+      "max": 4.3863900000000005
+    },
+    "EXP_TRAJ_OPT": {
+      "mean": 3.1358623561643832,
+      "p95": 9.333919999999997,
+      "max": 23.3693
+    },
+    "GENERATE_EXP_TRAJ": {
+      "mean": 4.808845147260274,
+      "p95": 12.079089999999995,
+      "max": 25.2664
+    },
+    "BACK_TRAJ_FRONTEND": {
+      "mean": 0.5564020136986302,
+      "p95": 1.6305444999999994,
+      "max": 3.49072
+    },
+    "BACK_TRAJ_OPT": {
+      "mean": 2.2731729897260275,
+      "p95": 7.087847999999998,
+      "max": 14.8964
+    },
+    "GENERATE_BACK_TRAJ": {
+      "mean": 4.682716174657535,
+      "p95": 11.332044999999999,
+      "max": 19.8826
+    },
+    "TOTAL_REPLAN": {
+      "mean": 9.551773609589041,
+      "p95": 22.51991499999999,
+      "max": 33.9619
+    },
+    "VISUALIZATION": {
+      "mean": 0.16275040753424658,
+      "p95": 0.29762625,
+      "max": 0.754363
+    }
+  },
+  "command_sha256": "db5a5e719d6ab7ede0eddc8b19d2a02182273054cc654bbe9aa82d4b72799822",
+  "timing_sha256": "5a2fefc62cacf9cd4c245799422b9d1fafff6178bc0e2d9ec9f50d2a8642781b",
+  "source_state": "b6d35ca plus backup switch fix"
+}

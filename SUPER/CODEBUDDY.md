@@ -109,6 +109,8 @@ Planner configs are YAML files in `super_planner/config/` with five sections: `f
 
 Simulator configs: `mars_uav_sim/perfect_drone_sim/config/` (PCD map, init pose, LiDAR). Waypoint data: `mission_planner/data/`.
 
+Course experiment 11 fixes the previously unused `super_planner.backup_traj_en` flag in `generateBackupTrajectory()`. When disabled, return `FINISH` with an empty backup so both planning entry points commit the express trajectory alone; `NO_NEED` does not update the committed trajectory in `ReplanOnce()`. Rebuild `super_planner` after this source change. Disabling backup is intended for simulation comparisons. The `detailed_log_en` flag is currently read but otherwise unused; command CSV and timing logging are unconditional.
+
 ### Key ROS Topics
 
 | Topic | Direction | Message Type |
@@ -127,6 +129,8 @@ Logs are saved on Ctrl+C exit:
 - Replan logs (binary/cereal): `super_planner/log/replan_logs/`
 - Command logs (CSV): `super_planner/log/cmd_logs/`
 - Time consuming: `super_planner/log/time_consuming.csv`
+
+ROS 2 command CSVs default to timestamp-based filenames, not `super_latest_log.csv`. Timing rows are written during replanning, and the timing file is truncated at startup. Archive it before starting the next run. Timing CSV values are seconds; use `TOTAL_REPLAN * 1000` for milliseconds, without summing nested module columns. Course tools in `../exp/tools/` take explicit input files and can save plots without a display.
 
 Plot / replay tools:
 ```bash

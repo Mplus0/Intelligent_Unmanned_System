@@ -20,7 +20,10 @@ Intelligent_Unmanned_System/
 │   ├── exp2/
 │   ├── exp8/
 │   ├── exp9/
-│   └── exp10/
+│   ├── exp10/
+│   ├── exp11/
+│   ├── exp12/
+│   └── tools/                 # SUPER 日志分析工具
 └── rdk_x5_ws/
     ├── README.md
     ├── IPCONFIG.md
@@ -38,6 +41,8 @@ Intelligent_Unmanned_System/
 | [exp/exp8](exp/exp8/) | ROS 图像传输与视觉巡线实验资料 |
 | [exp/exp9](exp/exp9/) | AI 深度学习视觉巡线实验资料 |
 | [exp/exp10](exp/exp10/) | 本次实验：仿真环境构建、自主导航基础验证及 SUPER 编译修复记录；源码见 `SUPER/`、`FAST_LIO/` |
+| [exp/exp11](exp/exp11/README.md) | 双轨迹安全机制 A/B 对照、日志归档与飞行数据分析 |
+| [exp/exp12](exp/exp12/README.md) | 高速及密集场景自动航点评测与三次实验综合报告 |
 
 ## 本次实验源码与 Docker 环境
 

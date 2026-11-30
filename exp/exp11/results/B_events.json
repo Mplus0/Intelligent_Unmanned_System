@@ -1,0 +1,70 @@
+{
+  "goals": [
+    [
+      10,
+      10,
+      1.5
+    ],
+    [
+      -10,
+      10,
+      1.5
+    ],
+    [
+      0,
+      0,
+      1.5
+    ]
+  ],
+  "arrival_rule": "distance <= 0.35 m and odometry speed <= 0.15 m/s for 1 s",
+  "arrivals": [
+    {
+      "index": 1,
+      "goal": [
+        10,
+        10,
+        1.5
+      ],
+      "position": [
+        10.05,
+        10.050000000000002,
+        1.5500000000000007
+      ],
+      "speed_m_s": 8.140289677804162e-15,
+      "seconds_after_goal": 7.150152265999964
+    },
+    {
+      "index": 2,
+      "goal": [
+        -10,
+        10,
+        1.5
+      ],
+      "position": [
+        -9.95,
+        9.95,
+        1.6500000000000006
+      ],
+      "speed_m_s": 5.329070518200751e-15,
+      "seconds_after_goal": 7.289771798999936
+    },
+    {
+      "index": 3,
+      "goal": [
+        0,
+        0,
+        1.5
+      ],
+      "position": [
+        0.050000000000000044,
+        -0.05000000000000204,
+        1.5499999999999996
+      ],
+      "speed_m_s": 1.4238583238573986e-14,
+      "seconds_after_goal": 6.12004260599997
+    }
+  ],
+  "collision_checked": false,
+  "result": "all goals reached by odometry rule",
+  "elapsed_including_startup_shutdown_s": 22.558355646999985
+}

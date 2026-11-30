@@ -1,0 +1,65 @@
+{
+  "command_csv": "/home/mplus0/workspace/Intelligent_Unmanned_System/exp/exp11/runs_check_lqipyo0q/B/command.csv",
+  "samples": 1882,
+  "zero_rows_removed": 0,
+  "first_command_s": 0.040176391601562,
+  "last_command_s": 19.800164461135864,
+  "command_span_s": 19.7599880695343,
+  "max_command_gap_s": 0.5097129344940186,
+  "mean_speed_m_s": 2.740806520994941,
+  "peak_speed_m_s": 5.0008408630883325,
+  "peak_acceleration_m_s2": 5.010290002822505,
+  "backup_samples": 0,
+  "backup_percent": 0.0,
+  "warnings": [
+    "Command gaps > 0.1 s: log span includes gaps; sample mean is not a time-weighted mission mean."
+  ],
+  "metric_scope": "Command samples, not measured odometry. Span is not total mission duration. Arrival/collision requires separate evidence.",
+  "timing_csv": "/home/mplus0/workspace/Intelligent_Unmanned_System/exp/exp11/runs_check_lqipyo0q/B/timing.csv",
+  "replan_timing_rows": 281,
+  "timing_ms": {
+    "EPX_TRAJ_FRONTEND": {
+      "mean": 1.3243533167259787,
+      "p95": 3.29947,
+      "max": 4.35176
+    },
+    "EXP_TRAJ_OPT": {
+      "mean": 2.453987747330961,
+      "p95": 7.348450000000001,
+      "max": 25.4294
+    },
+    "GENERATE_EXP_TRAJ": {
+      "mean": 3.8364044697508892,
+      "p95": 10.2147,
+      "max": 29.1692
+    },
+    "BACK_TRAJ_FRONTEND": {
+      "mean": 0.0,
+      "p95": 0.0,
+      "max": 0.0
+    },
+    "BACK_TRAJ_OPT": {
+      "mean": 0.0,
+      "p95": 0.0,
+      "max": 0.0
+    },
+    "GENERATE_BACK_TRAJ": {
+      "mean": 0.0002571032028469751,
+      "p95": 0.000468,
+      "max": 0.004211
+    },
+    "TOTAL_REPLAN": {
+      "mean": 3.9066280676156584,
+      "p95": 10.277899999999999,
+      "max": 29.2282
+    },
+    "VISUALIZATION": {
+      "mean": 0.14600043060498222,
+      "p95": 0.280256,
+      "max": 0.686591
+    }
+  },
+  "command_sha256": "9c45aa5572c2c0bed85218a0e99c56ed55507cdbb6c1220325a4cc6da0fc81c1",
+  "timing_sha256": "35bb4523804d64d4ad9b9375fa6a3490824cfe86183ba4ebf0bb1b3950862620",
+  "source_state": "b6d35ca plus backup switch fix"
+}

@@ -826,6 +826,13 @@ namespace super_planner {
     }
 
     RET_CODE SuperPlanner::generateBackupTrajectory(ExpTraj &ref_exp_traj, BackupTraj &back_traj_info) {
+        if (!cfg_.backup_traj_en) {
+            back_traj_info.setEmpty();
+            // FINISH makes both callers commit the new express trajectory alone.
+            // NO_NEED in ReplanOnce keeps the previous committed trajectory.
+            return FINISH;
+        }
+
         drone_state_mutex_.lock();
         back_traj_info.setRobotPos(robot_state_.p);
         drone_state_mutex_.unlock();
