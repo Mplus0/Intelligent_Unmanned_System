@@ -1,0 +1,4 @@
+# 镜像仅使用 Dockerfile 安装依赖；源码通过 Compose 挂载
+*
+!Dockerfile
+!.dockerignore

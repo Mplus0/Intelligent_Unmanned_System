@@ -1,0 +1,42 @@
+services:
+  super:
+    build:
+      context: .
+      network: host
+      args:
+        USER_UID: "${SUPER_UID:-1000}"
+        USER_GID: "${SUPER_GID:-1000}"
+        HTTP_PROXY: "${HTTP_PROXY:-${http_proxy:-}}"
+        HTTPS_PROXY: "${HTTPS_PROXY:-${https_proxy:-}}"
+        NO_PROXY: "${NO_PROXY:-${no_proxy:-}}"
+    image: super-humble:lab10
+    container_name: super
+    hostname: super
+    # GLFW / Mesa 的 X11 MIT-SHM 需要与宿主机共享 IPC。
+    ipc: host
+    gpus: all
+    user: rosdev
+    working_dir: /workspace/SUPER
+    environment:
+      HOME: /home/rosdev
+      DISPLAY: "${DISPLAY:-}"
+      XAUTHORITY: /tmp/super.xauth
+      QT_X11_NO_MITSHM: "1"
+      NVIDIA_DRIVER_CAPABILITIES: graphics,utility,compute,display
+      __NV_PRIME_RENDER_OFFLOAD: "1"
+      __GLX_VENDOR_LIBRARY_NAME: nvidia
+      LIBGL_ALWAYS_SOFTWARE: "0"
+    volumes:
+      - type: bind
+        source: ../SUPER
+        target: /workspace/SUPER
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ../FAST_LIO
+        target: /workspace/FAST_LIO
+        bind:
+          create_host_path: false
+      - /tmp/.X11-unix:/tmp/.X11-unix:ro
+      - "${SUPER_XAUTH:-/dev/null}:/tmp/super.xauth:ro"
+    command: ["bash"]
