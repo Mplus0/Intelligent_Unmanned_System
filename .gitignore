@@ -64,13 +64,3 @@ Thumbs.db
 
 # SkyMind local model cache
 /skymind/.models/
-
-# SkyMind generated/local-only data
-/skymind/.venv-mcp/
-/skymind/.tools/
-/skymind/.cache/
-/skymind/drawings/
-/skymind/acceptance/
-/skymind/results/
-/skymind/*.log
-/skymind/*.mp4

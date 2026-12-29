@@ -1,0 +1,9 @@
+# SkyMind generated/local-only data
+/.venv-mcp/
+/.tools/
+/.cache/
+/drawings/
+/acceptance/
+/results/
+/*.log
+/*.mp4
