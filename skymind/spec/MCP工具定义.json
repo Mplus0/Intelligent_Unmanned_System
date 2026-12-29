@@ -1,0 +1,231 @@
+{
+  "tools": [
+    {
+      "name": "get_context",
+      "description": "只读查询后端、状态、可用动作与画作版本。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "preview_mission",
+      "description": "建立不可变预览。服务端另行检查后端、状态、动作组合和轨迹。不会启动。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "steps": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 8,
+            "items": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "action": {
+                      "const": "takeoff"
+                    }
+                  },
+                  "required": [
+                    "action"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "action": {
+                      "const": "land"
+                    }
+                  },
+                  "required": [
+                    "action"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "action": {
+                      "const": "hover"
+                    },
+                    "duration_s": {
+                      "type": "number",
+                      "minimum": 1,
+                      "maximum": 10,
+                      "description": "保持悬停的秒数。"
+                    }
+                  },
+                  "required": [
+                    "action",
+                    "duration_s"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "action": {
+                      "const": "move_to"
+                    },
+                    "waypoint_id": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128,
+                      "description": "get_context 已公开的预定义仿真点位 ID。"
+                    }
+                  },
+                  "required": [
+                    "action",
+                    "waypoint_id"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "action": {
+                      "const": "trace"
+                    },
+                    "drawing_id": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128,
+                      "description": "get_context 返回的画作ID（刚保存的画作优先使用 imported；demo_L / demo_arrow 是明确预定义的演示图）。"
+                    },
+                    "scale": {
+                      "type": "number",
+                      "minimum": 0.25,
+                      "maximum": 2,
+                      "description": "相对于原画的等比例缩放倍数，例如缩小一半为 0.5。"
+                    },
+                    "rotation_deg": {
+                      "type": "number",
+                      "minimum": -360,
+                      "maximum": 360,
+                      "description": "世界XY平面旋转角度，正值逆时针，负值顺时针；顺时针九十度=-90。"
+                    }
+                  },
+                  "required": [
+                    "action",
+                    "drawing_id",
+                    "scale",
+                    "rotation_deg"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "action": {
+                      "const": "snake"
+                    },
+                    "seed": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "description": "独立游戏回合随机种子，为可复现的食物位置。"
+                    },
+                    "trail_id": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128,
+                      "description": "get_context 中已成功完成的 trace mission ID，尝试导入实际轨迹为蛇身。"
+                    }
+                  },
+                  "required": [
+                    "action",
+                    "seed"
+                  ],
+                  "additionalProperties": false
+                }
+              ]
+            },
+            "description": "按用户指定顺序执行；snake 独立任务不可与其他动作组合。"
+          },
+          "start_gate": {
+            "type": "string",
+            "enum": [
+              "operator",
+              "fresh_thumb_up"
+            ],
+            "description": "operator=本地操作者确认；fresh_thumb_up=先本地确认后新的稳定竖拇指（仅 context 已启用时）。两者都不是模型自行授权。"
+          },
+          "replace_plan_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "description": "只用于明确修改尚未开始执行的旧计划；替换后原确认失效。"
+          }
+        },
+        "required": [
+          "steps",
+          "start_gate"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "submit_mission",
+      "description": "幂等提交至本地等待区，不能代替独立授权。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "plan_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "request_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "plan_id",
+          "request_id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "get_mission",
+      "description": "读取实际任务进度与终态。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "mission_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "mission_id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "cancel_mission",
+      "description": "请求中止并清除未执行步骤，需查询最终状态。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "mission_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "mission_id"
+        ],
+        "additionalProperties": false
+      }
+    }
+  ]
+}

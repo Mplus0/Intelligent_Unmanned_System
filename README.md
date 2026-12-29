@@ -10,6 +10,7 @@ Intelligent_Unmanned_System/
 ├── .gitignore
 ├── FAST_LIO/                  # ROS 2 雷达惯性里程计源码
 ├── SUPER/                     # 自主导航、轨迹规划与无人机仿真源码
+├── skymind/                  # 期末项目：多模态交互与 Gazebo 仿真
 ├── docker/                    # ROS 2 Humble 实验环境配置
 │   ├── Dockerfile
 │   ├── compose.yaml
@@ -31,6 +32,10 @@ Intelligent_Unmanned_System/
     │   └── camera/
     └── verify_camera.py
 ```
+
+## SkyMind 期末项目
+
+[项目说明与 Ubuntu 启动手册](skymind/README.md)。
 
 ## 课程实验
 

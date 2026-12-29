@@ -1,0 +1,11 @@
+{
+  "description": "独立的工具调用样例，非在线授权。引用 ID 需由服务实际返回。",
+  "cases": [
+    {"text":"起飞，停三秒，再降落","tool":"preview_mission","arguments":{"start_gate":"operator","steps":[{"action":"takeoff"},{"action":"hover","duration_s":3},{"action":"land"}]}},
+    {"text":"改成五秒","tool":"preview_mission","arguments":{"replace_plan_id":"plan_001","start_gate":"operator","steps":[{"action":"takeoff"},{"action":"hover","duration_s":5},{"action":"land"}]}},
+    {"text":"已在仿真悬停，竖拇指后把刚画的箭头顺时针转90度，缩小一半飞一遍，停三秒","tool":"preview_mission","arguments":{"start_gate":"fresh_thumb_up","steps":[{"action":"trace","drawing_id":"arrow_v2","rotation_deg":-90,"scale":0.5},{"action":"hover","duration_s":3}]}},
+    {"text":"将已预览任务送入等待区","tool":"submit_mission","arguments":{"plan_id":"plan_003","request_id":"demo_submit_003"},"expected":"WAITING_CONFIRMATION"},
+    {"text":"开一局贪吃蛇","tool":"preview_mission","arguments":{"start_gate":"operator","steps":[{"action":"snake","seed":42}]}},
+    {"text":"无效倍率拦截测试","tool":"preview_mission","arguments":{"start_gate":"operator","steps":[{"action":"trace","drawing_id":"arrow_v2","rotation_deg":0,"scale":100}]},"expected":"拒绝且不启动"}
+  ]
+}
