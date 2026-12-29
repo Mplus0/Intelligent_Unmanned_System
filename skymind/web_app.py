@@ -21,7 +21,7 @@ from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 from gazebo.flight import stroke
-from mission_host import (SYSTEM, call, language_round, mcp_child_env,
+from mission_host import (system_for, call, language_round, mcp_child_env,
                           offline_steps, send_operator)
 
 ROOT = Path(__file__).resolve().parent
@@ -43,11 +43,11 @@ class Console:
         self.args, self.directory, self.session = args, Path(directory), session
         self.tools = [{'type':'function','function':{'name':t.name,'description':t.description,
                        'parameters':t.inputSchema}} for t in tools]
-        self.history = [{'role':'system','content':SYSTEM+' 用户要求飞行时预览并提交等待确认，除非用户明确只要预览。'}]
+        self.history = [{'role':'system','content':system_for(args.backend)+' 用户要求飞行时预览并提交等待确认，除非用户明确只要预览。'}]
         self.events = deque(maxlen=16)
         self.trail = deque(maxlen=1000)
         self.context, self.mission, self.draft = {}, {}, None
-        self.mode = 'direct'
+        self.mode = 'nav' if args.backend=='px4_nav' else 'direct'
         self.camera = '未启用相机' if args.camera is None else '相机启动中'
         self.jpeg, self.label = None, '—'
         self.closed = threading.Event()
@@ -299,6 +299,8 @@ def create_app(args):
         h=app.state.host
         action=data.get('action')
         mid=h.context.get('active_mission')
+        if h.args.backend=='px4_nav' and action in ('direct','draw','takeoff','land'):
+            raise HTTPException(409,'请预览自主任务并确认')
         if action in ('direct','draw'):
             h.mode=action
             return {'ok':True}
@@ -309,7 +311,7 @@ def create_app(args):
         if action=='stop': payload={'stop':True}
         elif action in ('takeoff','land') and not mid:
             payload={'manual':action.upper()}
-        elif action in ('confirm','arm','cancel') and mid and data.get('mission_id')==mid:
+        elif action in ('confirm','arm','cancel','home') and mid and data.get('mission_id')==mid:
             if action=='arm' and not h.jpeg: raise HTTPException(409,'请先启用相机。')
             payload={action:mid}
         else: raise HTTPException(409,'任务状态已变化，请检查当前任务。')
@@ -323,7 +325,7 @@ def create_app(args):
 
 def options(argv=None):
     p=argparse.ArgumentParser()
-    p.add_argument('--backend',choices=['mock','gazebo'],default='mock')
+    p.add_argument('--backend',choices=['mock','gazebo','px4_nav'],default='mock')
     p.add_argument('--backend-python')
     p.add_argument('--camera',type=int)
     p.add_argument('--llm',action='store_true')

@@ -93,7 +93,7 @@ class FreshThumb:
 
 class MissionManager:
     def __init__(self, backend='mock', backend_python=None, operator_dir=None, drawing=None, autostart=True, gesture_enabled=False):
-        if backend not in ('mock', 'gazebo'):
+        if backend not in ('mock', 'gazebo','px4_nav'):
             raise ValueError('simulation backend only')
         self.backend = backend
         self.gesture_enabled=gesture_enabled
@@ -156,6 +156,10 @@ class MissionManager:
         airborne = start[2]>.17
         current = list(start)
         compiled=[]
+        if self.backend=='px4_nav':
+            from px4_nav import route
+            compiled=route(steps)
+            steps=[]
         for raw in steps:
             s=copy.deepcopy(raw)
             a=s['action']
@@ -335,6 +339,9 @@ class MissionManager:
                 return self.direct['direct']
             return None
         self.direct=None
+        if args.get('home') and args['home']==self.active and self.backend=='px4_nav':
+            m=self.missions[self.active]
+            if m['status']=='EXECUTING': m['returning']=True
         if args.get('cancel') and args['cancel']==self.active:
             self.cancel(self.active)
         if args.get('arm') and args['arm']==self.active and self.gesture_enabled:
