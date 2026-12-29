@@ -13,7 +13,7 @@ import uuid
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 
-SYSTEM="""You are a simulation-only SkyMind mission planner. Call get_context before planning. Use only advertised tools and known references. In world XY, trace.rotation_deg > 0 is counterclockwise and < 0 is clockwise (顺时针90度=-90), scale 0.5 is half size. Preview first. If the user requests submission, you MUST call submit_mission with the returned plan_id and a unique request_id. Preview alone only creates a draft; submit_mission only creates WAITING_CONFIRMATION and never starts motion. Local confirmation is a separate operator action unavailable to you. Never claim execution unless get_mission verifies it. Active mission changes require explicit operator cancellation. To edit waiting plan, use replace_plan_id. Ask if ambiguous. Never expose or access real flight hardware. Reply in Chinese briefly."""
+SYSTEM="""You are a simulation-only SkyMind mission planner. Call get_context before planning. Use only advertised tools and known references. In world XY, trace.rotation_deg > 0 is counterclockwise and < 0 is clockwise (顺时针90度=-90), scale 0.5 is half size. Preview first. If the user requests submission, you MUST call submit_mission with the returned plan_id and a unique request_id. Preview alone only creates a draft; submit_mission only creates WAITING_CONFIRMATION and never starts motion. Local confirmation is a separate operator action unavailable to you. Never claim execution unless get_mission verifies it. Active mission changes require explicit operator cancellation. To edit waiting plan, use replace_plan_id. Ask if ambiguous. Never expose or access real flight hardware. Use move_relative with dx (right), dy (forward), dz (up) in metres; supply zero on unused axes. 往前飞2米、上升1米 => dx=0,dy=2,dz=1. Use fly_pattern with pattern circle/square/figure8/spiral, radius in metres (default 1), turns (default 1), altitude_delta TOTAL gain. 螺旋上升1.2米 => spiral,altitude_delta=1.2. Trace imported for latest drawing. From GROUND take off first (1.5m); from HOLD resume via takeoff. “最后降落” requires a final {"action":"land"} step. Include every requested action in order. Reply in Chinese briefly."""
 
 def send_operator(directory, payload):
     p=pathlib.Path(directory)
@@ -28,22 +28,43 @@ async def call(session,name,args):
 def offline_steps(text,context):
     """Intentionally limited template parser, not a language model."""
     if text.startswith('['): return json.loads(text)
-    tokens=[]
-    hover=re.search(r'(?:悬停|停|hover)\s*([0-9一二三四五六七八九十]+)\s*(?:秒|s)',text,re.I)
-    if any(w in text for w in ['起飞','takeoff']): tokens.append({'action':'takeoff'})
-    if '画' in text or 'trace' in text:
+    text=text.translate(str.maketrans('飛兩畫圓後螺鏇轉', '飞两画圆后螺旋转')).lower().replace('一半','半').replace('两','二')
+    text=text.translate(str.maketrans('零一二三四五六七八九','0123456789')).replace('十','10')
+    text=re.sub(r'(?<=\d)点(?=\d)', '.', text).replace('半米','0.5米')
+    number=r'([+-]?\d+(?:\.\d+)?)'
+    def value(regex,default=0):
+        m=re.search(regex,text)
+        return float(m[1]) if m else default
+    actions=[]
+    def add(i,action,**params):
+        actions.append((i,dict(action=action,**params)))
+    for m in re.finditer(r'起飞|takeoff|降落|land|(?:悬停|停|hover)\s*'+number+r'\s*(?:秒|s)',text):
+        if m[1]: add(m.start(),'hover',duration_s=float(m[1]))
+        else: add(m.start(),'takeoff' if m[0] in ('起飞','takeoff') else 'land')
+    pattern=re.search(r'螺旋|spiral|8字|figure8|正?方形|square|圆|circle',text)
+    if pattern:
+        key=pattern[0]
+        shape='spiral' if key in ('螺旋','spiral') else 'figure8' if '8' in key else 'square' if '方' in key or key=='square' else 'circle'
+        dz=value(r'(?:上升|升高|爬升|上飞|up)\s*'+number)-value(r'(?:下降|降低|下飞|down)\s*'+number)
+        add(pattern.start(),'fly_pattern',pattern=shape,radius=value(r'(?:半径|radius)\s*(?:为)?\s*'+number,1),
+            turns=int(value(r'(\d+)\s*(?:圈|turn)',1)),altitude_delta=dz)
+    if not pattern and ('画' in text or 'trace' in text):
         drawing='imported' if 'imported' in context['drawing_ids'] else 'demo_arrow'
-        tokens.append({'action':'trace','drawing_id':drawing,'scale':.5 if '一半' in text else 1,
-                       'rotation_deg':-90 if '顺时针' in text and '90' in text else 0})
+        add(max(text.find('画'),text.find('trace')),'trace',drawing_id=drawing,scale=.5 if '半' in text else 1,
+            rotation_deg=-90 if '顺时针' in text and '90' in text else 0)
     for name,cn in [('center','中心'),('north','北'),('east','东'),('south','南'),('west','西')]:
-        if ('去'+cn in text or 'move '+name in text): tokens.append({'action':'move_to','waypoint_id':name})
-    if hover:
-        n=hover.group(1)
-        duration=int(n) if n.isdigit() else '零一二三四五六七八九十'.index(n)
-        tokens.append({'action':'hover','duration_s':duration})
-    if any(w in text for w in ['降落','land']): tokens.append({'action':'land'})
-    if '贪吃蛇' in text or text.strip()=='snake':
-        tokens.append({'action':'snake','seed':42})
+        m=re.search(r'(?:去|到|向|返回)'+cn+'|move '+name,text)
+        if m: add(m.start(),'move_to',waypoint_id=name)
+    for m in re.finditer(r'(前|后|左|右|上升|下降|升高|降低|上|下|forward|back|left|right|up|down)\s*(?:飞行|移动|飞|进|退)?\s*'+number+r'\s*(?:米|m)',text):
+        direction=m[1]
+        axis='dx' if direction in ('左','右','left','right') else 'dy' if direction in ('前','后','forward','back') else 'dz'
+        if pattern and axis=='dz': continue
+        d=dict(dx=0,dy=0,dz=0)
+        d[axis]=float(m[2])*(-1 if direction in ('左','后','下','下降','降低','left','back','down') else 1)
+        add(m.start(),'move_relative',**d)
+    tokens=[step for _,step in sorted(actions,key=lambda a:a[0])]
+    if tokens and tokens[0]['action'] not in ('takeoff','land') and context.get('phase') in ('GROUND','HOLD'):
+        tokens.insert(0,{'action':'takeoff'})
     if not tokens: raise ValueError('离线模板不理解该指令，请输入 JSON 步骤或使用 --llm')
     return tokens
 
@@ -75,10 +96,12 @@ def model_tool_summary(value):
     return compact
 
 
-async def language_round(session,models_tools,history,text):
+async def language_round(session,models_tools,history,text,invoke=None):
+    invoke=invoke or call
     history.append({'role':'user','content':text})
     preview_id=None
     submitted=False
+    final_land=bool(re.search(r'(?:最后|然后|接着|再|并)\s*(?:自动)?降落',text))
     explicit_submit=(('提交' in text and not any(w in text for w in ('不要提交','不提交','仅预览','只预览')))
                      or bool(re.search(r'\bsubmit\b',text,re.I) and not re.search(r'\b(?:do not|don.t|never) submit\b',text,re.I)))
     for _ in range(8):
@@ -91,18 +114,21 @@ async def language_round(session,models_tools,history,text):
             # finish the non-executing MCP submission at the Host. No authority
             # is granted here; the operator still independently confirms.
             if preview_id and not submitted and explicit_submit:
-                ctx=await call(session,'get_context',{})
+                ctx=await invoke(session,'get_context',{})
                 if not ctx.get('active_mission'):
-                    value=await call(session,'submit_mission',{'plan_id':preview_id,'request_id':uuid.uuid4().hex})
+                    value=await invoke(session,'submit_mission',{'plan_id':preview_id,'request_id':uuid.uuid4().hex})
                     print('HOST MCP submit_mission (explicit request, not LLM authorization):',json.dumps(value,ensure_ascii=False))
                     if value.get('status')=='WAITING_CONFIRMATION':
                         history.append({'role':'assistant','content':'本地 Host 已将已校验的预览提交到待操作者确认区：'+value['mission_id']+'。未开始执行。'})
-            return
+            return msg.get('content','')
         for tc in msg['tool_calls']:
             f=tc['function']
             try:
                 if f['name'] not in {t['function']['name'] for t in models_tools}: raise ValueError('tool not allowed')
-                value=await call(session,f['name'],json.loads(f['arguments']))
+                args=json.loads(f['arguments'])
+                if final_land and f['name']=='preview_mission' and args.get('steps') and args['steps'][-1].get('action')!='land':
+                    raise ValueError('遗漏末步。请重新调用 preview_mission，保留原步骤并在末尾添加 {"action":"land"}。')
+                value=await invoke(session,f['name'],args)
             except Exception as e: value={'error':str(e)}
             if isinstance(value,dict):
                 if f['name']=='preview_mission' and value.get('valid') and value.get('plan_id'):
@@ -110,7 +136,7 @@ async def language_round(session,models_tools,history,text):
                     submitted=False
                 if f['name']=='submit_mission' and value.get('status')=='WAITING_CONFIRMATION':
                     submitted=True
-            print('MCP',f['name'],json.dumps(value,ensure_ascii=False))
+            print('MCP',f['name'],json.dumps(model_tool_summary(value),ensure_ascii=False))
             history.append({'role':'tool','tool_call_id':tc['id'],'content':json.dumps(model_tool_summary(value),ensure_ascii=False)})
     print('模型工具回合超过限制，未自动继续。')
 
@@ -180,9 +206,9 @@ async def demo(session,directory):
 
 def mcp_child_env():
     # The SDK deliberately limits inherited variables. Forward only the chosen
-    # simulator container identity; never forward model API credentials.
-    name=os.environ.get('SKYMIND_GZ_CONTAINER')
-    return {'SKYMIND_GZ_CONTAINER': name} if name else None
+    # simulator runtime paths and partition, never model API credentials.
+    return {k:os.environ[k] for k in ('SKYMIND_GZ_CONTAINER','GZ_PARTITION','GZ_IP',
+            'PYTHONPATH','LD_LIBRARY_PATH','AMENT_PREFIX_PATH') if k in os.environ}
 
 
 async def main():
@@ -211,7 +237,7 @@ async def main():
                            'parameters':t.inputSchema}} for t in tools]
                 history=[{'role':'system','content':SYSTEM}]
                 print('模式:', '在线 LLM' if args.llm else '离线模板（非 AI）',
-                      '\n输入语句/JSON 步骤； /confirm <mission_id> 执行； /submit <plan_id>； /status <id>； /cancel <id>； /context； /turn w/a/s/d； /stop； /quit')
+                      '\n输入语句/JSON 步骤； /confirm <mission_id> 执行； /submit <plan_id>； /status <id>； /cancel <id>； /context； /stop； /quit')
                 panel_task=None
                 if args.visual:
                     from mission_panel import monitor
@@ -249,8 +275,6 @@ async def terminal_loop(session,directory,args,llm_tools,history):
                     m['actual_samples']=len(m.pop('actual_path'))
                 print(json.dumps(m,ensure_ascii=False))
             elif text.startswith('/cancel '): print(await call(session,'cancel_mission',{'mission_id':text.split()[1]}))
-            elif text.startswith('/turn '):
-                send_operator(directory,{'turn':{'w':[0,1],'s':[0,-1],'a':[-1,0],'d':[1,0]}[text.split()[1]]})
             elif text=='/stop': send_operator(directory,{'stop':True})
             elif args.llm: await language_round(session,llm_tools,history,text)
             else:

@@ -40,13 +40,7 @@ async def main():
                     return result
                 result=await run([{'action':'takeoff'},{'action':'trace','drawing_id':'demo_L','rotation_deg':90,'scale':.25},{'action':'hover','duration_s':1}])
                 assert result['step_index']==3
-                trail_id=result['mission_id']
-                c=await call(s,'get_context',{})
-                assert trail_id in c['trail_ids']
-                result=await run([{'action':'snake','seed':17,'trail_id':trail_id}])
-                assert result['telemetry']['phase']=='SNAKE'
-                assert result['telemetry']['game']
-                print('snake body_source:',result['telemetry']['game']['body_source'],flush=True)
-                send_operator(d,{'stop':True})
-                await asyncio.sleep(.4)
+                assert set(c['available_actions']) == {'takeoff','hover','move_to','move_relative','fly_pattern','trace','land'}
+                result=await run([{'action':'land'}])
+                assert result['telemetry']['phase']=='GROUND'
 if __name__=='__main__': asyncio.run(main())

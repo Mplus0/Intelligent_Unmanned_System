@@ -65,21 +65,25 @@ class Flight:
         if signal == 'STOP':
             self.enter('HOLD' if pose[2]>self.floor+.05 else 'GROUND',now)
         elif signal == 'TAKEOFF' and self.phase in ('GROUND','HOLD'):
+            self.height = 1.5
             self.enter('CLIMB',now)
         elif signal == 'LAND' and self.phase not in ('GROUND','LANDING'):
             self.enter('LANDING',now)
         elif self.phase == 'FLY':
-            if isinstance(signal,dict) and ('stroke' in signal or 'path' in signal):
+            if isinstance(signal,dict) and 'keyboard' in signal:
+                self.message = ''
+                self.xy.keyboard(now,signal['keyboard'])
+            elif isinstance(signal,dict) and ('stroke' in signal or 'path' in signal):
                 self.xy.reset()
                 self.xy.ref = ZERO
                 try:
                     if 'path' in signal:
                         route = [tuple(p) for p in signal['path']]
-                        if (not 1<=len(route)<=500 or any(len(p)!=2 or not
+                        if (not 1<=len(route)<=500 or any(len(p) not in (2,3) or not
                                 all(type(v) in (int,float) and math.isfinite(v) for v in p)
                                 for p in route)):
                             raise ValueError('invalid preview path')
-                        if math.dist(pose[:2],route[0])>.35:
+                        if math.dist(pose[:len(route[0])],route[0])>.35:
                             raise ValueError('preview start no longer matches position')
                     else:
                         route = [(pose[0]+x,pose[1]+y) for x,y in stroke(signal['stroke'])]
@@ -89,7 +93,11 @@ class Flight:
                     self.message = 'INVALID PATH'
                     return
                 self.enter('TRACE',now)
-                self.path = route
+                altitude = self.height
+                for point in route:
+                    if len(point)==3:
+                        altitude = point[2]
+                    self.path.append((*point[:2],altitude))
             else:
                 if signal == 'Open_Palm':
                     self.message = ''
@@ -127,7 +135,7 @@ class Flight:
             else:
                 self.stable=None
             return self.phase,(0.,0.,vz)
-        if abs(err)>.35:
+        if self.phase!='TRACE' and abs(err)>.35:
             self.enter('HOLD',now)
             return 'ALTITUDE ERROR',STOP
         if self.phase=='TRACE':
@@ -135,21 +143,24 @@ class Flight:
                 self.enter('HOLD',now)
                 return 'TRACE TIMEOUT',STOP
             # Advance in order, even when the final point equals the first.
-            while self.index<len(self.path)-1 and math.dist((x,y),self.path[self.index])<.23:
+            while self.index<len(self.path)-1 and math.dist((x,y,z),self.path[self.index])<.23:
                 self.index+=1
             self.goal = self.path[self.index]
             dx,dy=self.goal[0]-x,self.goal[1]-y
-            d=math.hypot(dx,dy)
+            dz=self.goal[2]-z
+            d=math.hypot(dx,dy,dz)
             if self.index==len(self.path)-1 and d<.08 and speed<.12:
                 if self.stable is None:
                     self.stable=now
                 if now-self.stable>=.4:
+                    self.height=self.goal[2]
                     self.enter('FLY',now)
                     self.message='TRACE DONE'
                     return self.message,STOP
             else:
                 self.stable=None
-            factor=min(3.,.9/max(d,1e-6))
+            factor=min(3.,.9/max(d,1e-6),(.7 if dz>0 else .55)/max(abs(dz),1e-6))
+            vz=dz*factor
             c,s=math.cos(yaw),math.sin(yaw)
             return f'TRACE {self.index+1}/{len(self.path)}',((dx*c+dy*s)*factor,(dy*c-dx*s)*factor,vz)
         status,xy=self.xy.tick(now,dt,(x,y,yaw),received)

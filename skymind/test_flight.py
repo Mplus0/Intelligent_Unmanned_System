@@ -25,6 +25,19 @@ class TestFlight(unittest.TestCase):
             self.frame()
         self.assertEqual(self.f.phase,'FLY')
 
+    def test_keyboard_after_climb(self):
+        move = {'keyboard':[0,1]}
+        self.assertEqual(self.frame(move), ('GROUND', STOP))
+        self.frame('TAKEOFF')
+        self.assertEqual(self.frame(move)[1][:2], (0,0))
+        self.pose = (0.,0.,1.5,0.)
+        for _ in range(12):
+            self.frame()
+        self.assertGreater(self.frame(move)[1][1], 0)
+        self.assertEqual(self.frame()[1], STOP)
+        self.assertLess(self.frame({'keyboard':[-1,0]})[1][0], 0)
+        self.assertEqual(self.frame({'keyboard':[4,0]})[1], STOP)
+
     def test_ground_lock(self):
         self.assertEqual(self.frame([1,0]),('GROUND',STOP))
 

@@ -5,7 +5,7 @@ ZERO = (0., 0.)
 
 
 class Velocity:
-    # Initial simulation tuning. A fresh palm is required after every input loss.
+    # Initial simulation tuning. A fresh palm is required after sustained input loss.
     speed = 1.6
     acceleration = 2.5
     braking = 4.
@@ -17,11 +17,21 @@ class Velocity:
         self.palm = self.armed = self.last = self.aim = None
         self.direction = ZERO
         self.moving = False
+        self.lost = None
 
     def reset(self):
         self.palm = self.armed = self.aim = None
         self.direction = ZERO
         self.moving = False
+        self.lost = None
+
+    def keyboard(self, now, direction):
+        # Explicit keyboard input needs no gesture dwell. Keep tick's limits and watchdog.
+        self.reset()
+        self.last = now
+        if direction in ([1,0],[-1,0],[0,1],[0,-1]):
+            self.direction = tuple(direction)
+            self.moving = True
 
     def observe(self, now, signal):
         """Called once per camera frame, never from repeated timer ticks."""
@@ -37,7 +47,18 @@ class Velocity:
             return
         self.palm = None
         if self.armed is None:
+            self.reset()
             return
+        if signal in ('Missing', 'Transition', 'None', None) and (self.moving or signal=='Missing'):
+            if self.lost is None:
+                self.lost = now
+            if now-self.lost > .15:
+                self.reset()
+            return
+        if self.lost is not None and now-self.lost > .15:
+            self.reset()
+            return
+        self.lost = None
         if not self.moving and now-self.armed > 1.2:
             self.reset()
             return
@@ -55,6 +76,9 @@ class Velocity:
             if self.aim is None or sum(a*b for a,b in zip(direction,self.aim[1])) < .9:
                 self.aim = now,direction
             self.moving = now-self.aim[0] >= .18
+        elif sum(a*b for a,b in zip(self.direction,direction)) > -.9:
+            blend = tuple(.55*a+.45*b for a,b in zip(self.direction,direction))
+            direction = tuple(v/hypot(*blend) for v in blend)
         self.direction = direction
 
     def tick(self, now, dt, pose, received):
@@ -74,7 +98,10 @@ class Velocity:
             self.ref = ZERO
             return 'LIMIT', ZERO
         target = ZERO
-        if self.moving:
+        if self.lost is not None and now-self.lost > .15:
+            self.reset()
+        steering = self.moving and self.lost is None
+        if steering:
             # Slow before the world-frame bound using remaining distance on each axis.
             def component(p,d):
                 distance = self.limit - .2 - (p if d>0 else -p)
@@ -82,10 +109,10 @@ class Velocity:
                 return max(-cap,min(cap,self.speed*d))
             target = component(x,self.direction[0]),component(y,self.direction[1])
         delta = tuple(a-b for a,b in zip(target,self.ref))
-        rate = self.braking if not self.moving else self.acceleration
+        rate = self.braking if not steering else self.acceleration
         gain = min(1.,rate*dt/max(1e-9,hypot(*delta)))
         vx,vy = self.ref = tuple(v+gain*d for v,d in zip(self.ref,delta))
-        state = 'STEERING' if self.moving else ('READY' if self.armed is not None else 'SHOW PALM')
-        if not self.moving and hypot(vx,vy)>.01:
+        state = 'STEERING' if steering else ('READY' if self.armed is not None else 'SHOW PALM')
+        if not steering and hypot(vx,vy)>.01:
             state = 'BRAKING'
         return state,(cos(yaw)*vx+sin(yaw)*vy,-sin(yaw)*vx+cos(yaw)*vy)

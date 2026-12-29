@@ -28,8 +28,7 @@ export SKYMIND_LLM_TIMEOUT=90 # CPU 模型可适当增大
 Gazebo 使用 QUICKSTART 中的 trainer 启动步骤，再 `python mission_host.py --backend gazebo --backend-python /usr/bin/python3`。Mock 与 Gazebo 使用同一任务执行器；不得同时开启其他客户端控制同一 Gazebo 仿真。
 
 - `--drawing path.json` 导入本地像素点数组（或 {"points": [...] }）；默认自动读取 drawings/latest.json，支持 drawing_id；示例画作 demo_arrow 和 demo_L 明确标注为预定义。
-- 独立贪吃蛇任务在悬停时提交确认，返回实际启动后可用 `/turn w/a/s/d`；GUI 可使用独立 snake_app.py，不要同时控制同一实例。工具 get_context 返回已完成的 trace mission ID，可作为 snake 的 trail_id；后端尝试栅格化实际路径作为初始蛇身，无法形成合法蛇身则明确使用默认蛇身。
 - fresh_thumb_up 由 `--camera 0` 启用（需要本地识别器）；不启动摄像头的终端仅提供 operator。手势去抖与确认状态机已用合成标签测试，实际摄像头需现场测试。
-- 已实测 Mac Docker Gazebo 运动学后端；未实测 Ubuntu 原生 GUI、HITL 或真机。
+- 已测试 Mac Docker 和 Ubuntu 原生 Gazebo 运动学仿真。未测试 HITL 或真机。
 
 自动测试：`python -m unittest test_mission`；`python test_mcp_integration.py`；`python test_llm_integration.py`（仅 localhost HTTP fixture，验证真实 MCP 工具映射与请求响应格式，不代表真实大模型理解能力）。

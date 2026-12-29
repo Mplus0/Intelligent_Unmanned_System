@@ -41,7 +41,7 @@ def detect(model, frame, steer=False, pen=None, video=False):
     return top.category_name if top.score >= .65 else 'Transition', top.score
 
 
-def display(frame, mode, label, score, state, pos, goal, style="point"):
+def display(frame, mode, label, score, state, pos, goal, style="point", keyboard=False):
     h,w = frame.shape[:2]
     panel = cv2.copyMakeBorder(frame, 0,0,0,340,cv2.BORDER_CONSTANT,value=(32,26,20))
     def line(text,y,color=(245,239,231),size=.55):
@@ -54,12 +54,17 @@ def display(frame, mode, label, score, state, pos, goal, style="point"):
         cv2.arrowedLine(panel,(w+260,64),(w+260+int(25*x),64-int(25*y)),mint,3,tipLength=.4)
     else:
         line(f'{label}   {score:.0%}',65)
-    line(state,94,mint)
-    line('Palm to enable   |   Q to exit',130)
-    if style == 'point':
+    line('READY' if keyboard and state=='SHOW PALM' else state,94,mint)
+    if keyboard:
+        line('W / A / S / E or arrow keys',130)
+        line('X brake   |   Q exit',156)
+        line('T resume' if state == 'HOLD' else 'Tap to move, X to stop',182)
+    else:
+        line('Palm to enable   |   Q to exit',130)
+    if not keyboard and style == 'point':
         line('Point to fly   /   turn freely',156)
         line('Release to brake',182)
-    else:
+    elif not keyboard:
         line('Thumb up / down     +Y / -Y',156)
         line('Index / V           -X / +X',182)
     line(f'X {pos[0]:5.2f}    Y {pos[1]:5.2f} m',211)
@@ -84,7 +89,7 @@ def main():
                         help='Local Python with Gazebo or ROS bindings')
     parser.add_argument('--camera', type=int, default=0)
     parser.add_argument('--keyboard',action='store_true',
-                        help='No camera: WASD moves, drag mouse to draw (kinematic/Gazebo)')
+                        help='No camera: W/A/S/E or arrows move, drag mouse to draw (kinematic/Gazebo)')
     parser.add_argument('--style', choices=['point','fixed','step'], default='point')
     args = parser.parse_args()
     if args.backend in ('kinematic','gazebo'):
@@ -116,7 +121,9 @@ def main():
             sys.exit('Camera unavailable. Check permissions/index or use --keyboard.')
         model_ctx = recognizer(video=True)
     key_dir = None
-    key_arm_until = 0.
+    directions = {ord('w'):[0,1], ord('a'):[-1,0], ord('s'):[0,-1], ord('e'):[1,0],
+                  65361:[-1,0], 65362:[0,1], 65363:[1,0], 65364:[0,-1]}
+    manual_states = ('FLY','READY','SHOW PALM','TRACE DONE','INVALID PATH','STEERING','BRAKING')
     mouse_down = False
     def mouse(event,x,y,flags,param):
         nonlocal mouse_down,pen_frozen,last_pen
@@ -156,7 +163,9 @@ def main():
                         cv2.putText(frame,'KEYBOARD / MOUSE SIM',(20,35),cv2.FONT_HERSHEY_SIMPLEX,.7,(130,231,180),1)
                         cv2.putText(frame,'T take off | WASE steer | X brake',(20,65),cv2.FONT_HERSHEY_SIMPLEX,.55,(220,220,220),1)
                         cv2.putText(frame,'D draw | drag | P save | Enter fly',(20,88),cv2.FONT_HERSHEY_SIMPLEX,.55,(220,220,220),1)
-                        label='Open_Palm' if key_dir is not None and time.monotonic()<key_arm_until else key_dir if key_dir is not None else 'Missing'
+                        if state not in manual_states:
+                            key_dir=None
+                        label=key_dir or 'IDLE'
                         score=1.
                     else:
                         ok, frame = cam.read()
@@ -184,7 +193,7 @@ def main():
                             cv2.line(frame,a,b,(100,255,215),3,cv2.LINE_AA)
                         cv2.putText(frame,('STROKE READY' if pen_frozen else 'DRAW')+' / P save | Enter follow | Space cancel',(15,120 if args.keyboard else 40),
                                     cv2.FONT_HERSHEY_SIMPLEX,.62,(100,255,215),2)
-                    panel = display(frame,mode,label,score,state,pos,goal,args.style)
+                    panel = display(frame,mode,label,score,state,pos,goal,args.style,args.keyboard)
                     if fullsim:
                         w = frame.shape[1]
                         dot = (w+170+round(pos[0]*10),340-round(pos[1]*10))
@@ -204,32 +213,31 @@ def main():
                         for a,b in zip(trail,trail[1:]):
                             cv2.line(panel,a,b,(235,198,69),1,cv2.LINE_AA)
                     cv2.imshow('SkyMind',panel)
-                    key = cv2.waitKey(1) & 255
-                    if key in (27,ord('q')) or cv2.getWindowProperty('SkyMind',cv2.WND_PROP_VISIBLE)<1:
+                    key = cv2.waitKeyEx(1) if args.keyboard else cv2.waitKey(1) & 255
+                    if key in (27,65307,ord('q')) or cv2.getWindowProperty('SkyMind',cv2.WND_PROP_VISIBLE)<1:
                         break
-                    if args.keyboard and key in map(ord,'was'):
-                        if key_dir is None:
-                            key_arm_until=time.monotonic()+.38
-                        key_dir=list({ord('w'):(0,1),ord('a'):(-1,0),ord('s'):(0,-1)}[key])
-                    elif args.keyboard and key==ord('e'):
-                        if key_dir is None: key_arm_until=time.monotonic()+.38
-                        key_dir=[1,0]
-                    elif args.keyboard and key==ord('x'):
-                        key_dir=None
-                        signal='Missing'
+                    if args.keyboard:
+                        if key in directions and state in manual_states and pen is None:
+                            key_dir=directions[key]
+                        elif key==ord('x'):
+                            key_dir=None
+                        signal={'keyboard':key_dir} if key_dir else 'Missing'
                     if fullsim:
-                        if key in (32,ord('l'),ord('t')):
+                        if key==32 and pen is not None:
+                            pen=None
+                            signal='Missing'
+                        elif key in (32,ord('l'),ord('t')):
                             pen = None
                             key_dir = None
                             signal = {32:'STOP',ord('l'):'LAND',ord('t'):'TAKEOFF'}[key]
-                        elif key==ord('d') and state in ('READY','SHOW PALM','TRACE DONE','INVALID PATH'):
+                        elif key==ord('d') and state in manual_states:
                             pen = []
                             pen_frozen=False
                             mouse_down=False
                             last_pen=None
                             key_dir=None
                             signal = 'Missing'
-                        elif key in (10,13,ord('p')) and pen is not None:
+                        elif key in (10,13,65293,65421,ord('p')) and pen is not None:
                             try:
                                 preview=[(pos[0]+x,pos[1]+y) for x,y in stroke(pen)]
                                 if any(max(map(abs,p))>9.5 for p in preview):

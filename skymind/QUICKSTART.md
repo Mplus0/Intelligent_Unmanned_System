@@ -1,75 +1,63 @@
-# SkyMind | Ubuntu 24.04 启动手册
+# SkyMind 本地控制台 · Ubuntu 24.04
 
-仅用于本课程的独立仿真；不连接真实无人机或硬件。Ubuntu 原生 Gazebo GUI 未实测，Mac Docker Gazebo 后端已实测。推荐把仓库克隆到英文路径。
+两个终端都从仓库根目录开始。控制台只监听本机，使用 Gazebo Harmonic、yunque-M 运动学模型和一个 MCP stdio 会话。请先关闭旧版 `app.py` 或 `mission_host.py`，避免抢占相机或仿真控制权。
 
-## 1. 检出项目并准备依赖
+## 首次准备
+
+已有环境只需补装依赖。新环境先配置 Gazebo Harmonic 和 Python 的 `gz.transport13`、`gz.msgs10` 绑定。使用 ROS Jazzy 的 Gazebo 时先加载 `/opt/ros/jazzy/setup.bash`。纯 mock 不需要 Gazebo。
 
 ```bash
-git clone https://github.com/Mplus0/Intelligent_Unmanned_System.git
-cd Intelligent_Unmanned_System/skymind
-sudo apt update
-sudo apt install -y python3-venv curl libgl1
-bash setup.sh
-# 使用 MCP 时另装
+cd skymind
 bash setup_mcp.sh
+# 可选语音输入
+.venv-mcp/bin/python -m pip install -r requirements-voice.txt
+# 联网预缓存一次，之后网页只从本机读取
+.venv-mcp/bin/python -c "from faster_whisper import WhisperModel; WhisperModel('base', device='cpu', compute_type='int8')"
 ```
 
-Gazebo Harmonic 使用与 Ubuntu 24.04 对应的 OSRF 官方软件仓库。按 [Gazebo 官方安装说明](https://gazebosim.org/docs/harmonic/install_ubuntu/) 配好 apt 源后安装：
+本机已下载模型到 `.models/whisper-base`，无需重复下载。缺少依赖、权重或麦克风时可用文字。MediaRecorder 录音发到本机转写，只将文本送给配置的模型。
+
+## 两个终端启动
+
+**终端 1 · Gazebo**
 
 ```bash
-sudo apt install -y gz-harmonic libgz-physics7-dartsim python3-gz-transport13 python3-gz-msgs10 python3-protobuf
-```
-
-安装脚本首次会下载 MediaPipe 手势识别模型。旧的本机虚拟环境、GGUF 权重、录像和日志不在 Git 中。
-
-## 2. Gazebo 原生窗口（终端 A）
-
-```bash
-cd Intelligent_Unmanned_System/skymind
+cd skymind
+source /opt/ros/jazzy/setup.bash
+export GZ_PARTITION=skymind_local
 python3 -m gazebo.trainer > /tmp/skymind-trainer.sdf
 gz sim -r /tmp/skymind-trainer.sdf
 ```
 
-外观采用 SUPER 的 yunque-M 模型及原始纹理，碰撞体与底层运动学保持原样。若默认 DART 引擎没有加载，请检查已安装的 DARTSim 插件，使用实际版本化库路径作为 Gazebo 的 --physics-engine 参数。注意 Gazebo 自己的场景窗口与 OpenCV/只读轨迹监控器不同。
-
-## 3. 选择演示入口（终端 B，勿同时开启多个）
+**终端 2 · Web 控制台**
 
 ```bash
-cd Intelligent_Unmanned_System/skymind
-.venv/bin/python app.py --backend gazebo
-# 没有摄像头时（键盘/鼠标）
-.venv/bin/python app.py --backend gazebo --keyboard
-# 贪吃蛇（手势 / WASD）
-.venv/bin/python snake_app.py --backend gazebo
-.venv/bin/python snake_app.py --backend gazebo --keyboard
+cd skymind
+source /opt/ros/jazzy/setup.bash
+export GZ_PARTITION=skymind_local
+.venv-mcp/bin/python web_app.py --backend gazebo --llm --camera 0
 ```
 
-具体操作见 [答辩操作卡](答辩操作卡.md)。没有 Gazebo 时可选择 app.py --backend kinematic 或 snake_app.py --backend mock；务必说明它们是运动学 mock。
+打开 [127.0.0.1:8000](http://127.0.0.1:8000)。两个终端的分区必须一致。使用独立安装的 Gazebo 时可以跳过两处 ROS 环境加载。使用其他 Python 绑定时可传 `--backend-python /path/to/python`。
 
-## 4. MCP / Qwen 本地模型（可选）
+- 本机 Qwen 服务使用 `http://127.0.0.1:8080/v1`，别名 `skymind-local`。若重启后服务未运行，在终端 2 启动网页前执行 `systemd-run --user --collect --unit=skymind-qwen "$PWD/.tools/start-qwen"`。该脚本和权重仅在本机。其他机器安装 llama.cpp 的 `llama-server` 后可用 `bash setup_local_llm.sh > qwen.log 2>&1 &` 下载、校验并运行。等待 `curl -fsS http://127.0.0.1:8080/health` 返回 ok。
+- 可用 `SKYMIND_LLM_BASE_URL`、`SKYMIND_LLM_MODEL`、`SKYMIND_LLM_API_KEY` 和 `SKYMIND_LLM_TIMEOUT` 配置 OpenAI 兼容服务。去掉 `--llm` 使用离线模板，去掉 `--camera 0` 使用鼠标画轨、快捷按钮及网页确认。
+- 无任何外设的单终端演示可直接在 skymind 目录运行 `.venv-mcp/bin/python web_app.py --backend mock`。页面标注 MOCK，MCP 仍经真实 stdio 启动。
+- Ctrl+C 退出 Web Host 可释放相机和适配器。关闭浏览器标签页不会关闭后端。
 
-安装 llama.cpp 的 llama-server（[官方发行包](https://github.com/ggml-org/llama.cpp/releases)）。首次联网下载约 2.5 GB 权重：
+## 操作和坐标
 
-```bash
-# 终端 C（在 skymind/ 下）
-bash setup_local_llm.sh
-# 终端 B（退出其他控制客户端后）
-export SKYMIND_LLM_BASE_URL=http://127.0.0.1:8080/v1
-export SKYMIND_LLM_MODEL=skymind-local
-export SKYMIND_LLM_TIMEOUT=300
-.venv-mcp/bin/python mission_host.py --backend gazebo --llm --visual
-```
+按[答辩操作卡](答辩操作卡.md)演示。模型只能预览、提交、查询和撤销任务。网页确认和相机确认均通过独立 operator 通道。手势直控在有活动任务时锁定，急停保持可用。
 
-没有模型时可运行 .venv-mcp/bin/python mission_host.py --backend gazebo；这是离线模板，不是 LLM。如需摄像头确认可追加 --camera 0。任务提交和本地执行确认分离。详情见 [MCP 说明](MCP_README.md)。
+世界坐标 +X 向右、+Y 向前、+Z 向上，单位米。起飞目标 1.5 m，沿用原有 3 m 高度限制。相对移动使用 dx、dy、dz。图形以当前位置为起点，半径 0.5–4 m，可指定圈数和全程高度变化。螺旋带高度变化时按定半径升降，否则在平面展开。画作通过 `drawings/latest.json` 供 MCP 即时读取。平均误差为实测三维采样点到最近计划线段的距离均值，单位 cm，不衡量时间延迟。
 
-## 5. Docker 备选
-
-`gazebo/Dockerfile` 保留独立 Ubuntu 24.04 Gazebo 后端配置；Docker headless 模式只有轨迹监控窗口，不是 Gazebo 原生 GUI。原生 Ubuntu 演示推荐按第 2 节运行。
-
-## 6. 回归测试
+## 验证
 
 ```bash
 .venv-mcp/bin/python -m unittest discover -v
+.venv-mcp/bin/python test_mcp_integration.py
+.venv-mcp/bin/python test_gesture_mcp.py
+.venv-mcp/bin/python test_llm_integration.py
 ```
 
-此前 Mac 59 项回归通过；实际 Gazebo、Qwen + MCP 及手势样图验收已完成。新外观 SDF 静态校验通过，Ubuntu 原生窗口与现场相机需本人实测。
+最后一项使用本机 HTTP 测试服务检查工具协议。真实模型请用网页生成计划，核对步骤与参数后再确认。

@@ -13,8 +13,16 @@ from .flight import Flight
 MODEL = '/model/skymind_sim'
 
 
-def main(snake_mode=False, mock=False, mission=False):
+def main(mock=False, mission=False):
     if not mock:
+        # One velocity publisher per local Gazebo partition, including legacy clients.
+        if sys.platform.startswith('linux'):
+            import os, socket
+            owner = socket.socket(socket.AF_UNIX)
+            try:
+                owner.bind('\0skymind-'+str(os.getuid())+'-'+os.getenv('GZ_PARTITION','default')[:70])
+            except OSError:
+                sys.exit('SkyMind: Gazebo 已有控制端，请先退出旧窗口。')
         from gz.transport13 import Node
         from gz.msgs10.odometry_pb2 import Odometry
         from gz.msgs10.twist_pb2 import Twist
@@ -45,11 +53,7 @@ def main(snake_mode=False, mock=False, mission=False):
 
     if not mock and not node.subscribe(Odometry,MODEL+'/odometry',receive):
         raise RuntimeError('Cannot subscribe to simulator odometry')
-    if snake_mode or mission:
-        from .snake import SnakeFlight
-        ctrl = SnakeFlight()
-    else:
-        ctrl = Flight()
+    ctrl = Flight()
     state,pos = 'WAIT ODOM',[0.,0.,0.]
     pending = None
     done = threading.Event()
@@ -65,8 +69,6 @@ def main(snake_mode=False, mock=False, mission=False):
                 started = time.monotonic()
                 with lock:
                     reply = [key,state,pos,ctrl.goal]
-                    if snake_mode or mission:
-                        reply.append(ctrl.game_snapshot())
                     if mission:
                         pose,received,speed = sample
                         reply.append(dict(phase=ctrl.phase,speed=speed,
@@ -82,7 +84,7 @@ def main(snake_mode=False, mock=False, mission=False):
                     if key != token or now-started >= (1. if mock else .30):
                         signal = 'STOP'
                     # Never overwrite a one-shot key command with the next camera frame.
-                    priority = lambda s: 3 if s=='STOP' else 2 if s=='LAND' else 1 if isinstance(s,dict) or s in ('TAKEOFF','START_SNAKE') else 0
+                    priority = lambda s: 3 if s=='STOP' else 2 if s=='LAND' else 1 if isinstance(s,dict) or s=='TAKEOFF' else 0
                     if pending is None or priority(signal)>=priority(pending[1]):
                         pending = (sim_now if mock else now,signal)
         finally:
@@ -128,8 +130,7 @@ def main(snake_mode=False, mock=False, mission=False):
 if __name__ == '__main__':
     import argparse
     parser = argparse.ArgumentParser()
-    parser.add_argument('--snake',action='store_true')
     parser.add_argument('--mission',action='store_true',help='Include phase, speed and odometry status')
     parser.add_argument('--mock',action='store_true',help='Local kinematic simulation, no Gazebo connection')
     args = parser.parse_args()
-    main(args.snake,args.mock,args.mission)
+    main(args.mock,args.mission)

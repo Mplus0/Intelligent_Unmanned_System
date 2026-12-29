@@ -42,6 +42,7 @@ class TestVelocity(unittest.TestCase):
     def test_release(self):
         self.fly()
         self.assertEqual(self.frames('Missing',1)[0],'BRAKING')
+        self.frames('Missing',4)
         self.assertEqual(self.frames([1,0],12)[1],ZERO)
 
     def test_odom_timeout(self):

@@ -121,29 +121,71 @@
                   "type": "object",
                   "properties": {
                     "action": {
-                      "const": "snake"
+                      "const": "move_relative"
                     },
-                    "seed": {
-                      "type": "integer",
-                      "minimum": 0,
-                      "description": "独立游戏回合随机种子，为可复现的食物位置。"
+                    "dx": {
+                      "type": "number",
+                      "description": "右正左负，米"
                     },
-                    "trail_id": {
-                      "type": "string",
-                      "minLength": 1,
-                      "maxLength": 128,
-                      "description": "get_context 中已成功完成的 trace mission ID，尝试导入实际轨迹为蛇身。"
+                    "dy": {
+                      "type": "number",
+                      "description": "前正后负，米"
+                    },
+                    "dz": {
+                      "type": "number",
+                      "description": "升正降负，米"
                     }
                   },
                   "required": [
                     "action",
-                    "seed"
+                    "dx",
+                    "dy",
+                    "dz"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "action": {
+                      "const": "fly_pattern"
+                    },
+                    "pattern": {
+                      "enum": [
+                        "circle",
+                        "square",
+                        "figure8",
+                        "spiral"
+                      ],
+                      "type": "string"
+                    },
+                    "radius": {
+                      "type": "number",
+                      "minimum": 0.5,
+                      "maximum": 4
+                    },
+                    "altitude_delta": {
+                      "type": "number",
+                      "default": 0,
+                      "description": "全程高度变化，米"
+                    },
+                    "turns": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 10,
+                      "default": 1
+                    }
+                  },
+                  "required": [
+                    "action",
+                    "pattern",
+                    "radius"
                   ],
                   "additionalProperties": false
                 }
               ]
             },
-            "description": "按用户指定顺序执行；snake 独立任务不可与其他动作组合。"
+            "description": "按用户指定顺序执行。"
           },
           "start_gate": {
             "type": "string",

@@ -2,17 +2,11 @@
 import asyncio
 import cv2
 import numpy as np
-from snake_app import render as snake_render
 
 WINDOW = 'SkyMind MCP | simulator feedback'
 
 
 def render(context, mission):
-    if context.get('game'):
-        base=np.full((480,560,3),28,np.uint8)
-        cv2.putText(base,'MCP / SIMULATION',(20,34),cv2.FONT_HERSHEY_SIMPLEX,.75,(105,222,135),2)
-        cv2.putText(base,'Independent game | /turn w/a/s/d',(20,66),cv2.FONT_HERSHEY_SIMPLEX,.54,(240,240,240),1)
-        return snake_render(base,context['state'],context['position'],context['game'],context['backend'],None)
     img=np.full((600,1080,3),25,np.uint8)
     mint,amber,cyan,white=(105,222,135),(45,170,255),(245,202,70),(235,235,235)
     def put(value,x,y,c=white,s=.52):
