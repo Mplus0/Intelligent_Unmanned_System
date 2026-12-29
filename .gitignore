@@ -47,6 +47,7 @@ preview_test.jpg
 /SUPER/super_planner/log/replan_logs/
 /exp/exp11/runs_*/
 /exp/exp12/runs_*/
+/exp/exp14/runs/
 
 # Docker 本机配置与镜像导出；示例配置可提交
 .env

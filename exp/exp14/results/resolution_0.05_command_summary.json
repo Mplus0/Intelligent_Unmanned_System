@@ -1,0 +1,62 @@
+{
+  "command_csv": "/workspace/exp/exp14/runs/20261215_120633_838053/resolution_0.05/command.csv",
+  "samples": 1186,
+  "zero_rows_removed": 0,
+  "first_command_s": 2.059956312179565,
+  "last_command_s": 15.979382038116455,
+  "command_span_s": 13.91942572593689,
+  "max_command_gap_s": 0.8199198246002197,
+  "mean_speed_m_s": 1.8456742170080842,
+  "peak_speed_m_s": 4.003162786876333,
+  "peak_acceleration_m_s2": 5.003503507780367,
+  "backup_samples": 0,
+  "backup_percent": 0.0,
+  "warnings": [
+    "Command gaps > 0.1 s: log span includes gaps; sample mean is not a time-weighted mission mean."
+  ],
+  "metric_scope": "Command samples, not measured odometry. Span is not total mission duration. Arrival/collision requires separate evidence.",
+  "timing_csv": "/workspace/exp/exp14/runs/20261215_120633_838053/resolution_0.05/time_consuming.csv",
+  "replan_timing_rows": 178,
+  "timing_ms": {
+    "EPX_TRAJ_FRONTEND": {
+      "mean": 3.3553625280898878,
+      "p95": 10.348825,
+      "max": 15.818999999999999
+    },
+    "EXP_TRAJ_OPT": {
+      "mean": 0.7720620337078652,
+      "p95": 2.7892975,
+      "max": 9.379190000000001
+    },
+    "GENERATE_EXP_TRAJ": {
+      "mean": 4.706578764044944,
+      "p95": 12.887475000000007,
+      "max": 100.194
+    },
+    "BACK_TRAJ_FRONTEND": {
+      "mean": 1.1864040449438202,
+      "p95": 5.7953415,
+      "max": 8.6299
+    },
+    "BACK_TRAJ_OPT": {
+      "mean": 1.0581465168539326,
+      "p95": 5.192774000000001,
+      "max": 13.2905
+    },
+    "GENERATE_BACK_TRAJ": {
+      "mean": 5.689191724719101,
+      "p95": 15.266310000000006,
+      "max": 32.7132
+    },
+    "TOTAL_REPLAN": {
+      "mean": 10.439496780898876,
+      "p95": 29.68794,
+      "max": 100.203
+    },
+    "VISUALIZATION": {
+      "mean": 0.056989859550561794,
+      "p95": 0.15632435000000003,
+      "max": 0.46339800000000003
+    }
+  }
+}

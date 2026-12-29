@@ -1,7 +1,5 @@
 # SkyMind 本地控制台 · Ubuntu 24.04
 
-新后端见 [PX4 无 GPS 自主导航与 Web 启动手册](PX4_NAV.md)。下文为原有 Gazebo 和 mock 模式。
-
 两个终端都从仓库根目录开始。控制台只监听本机，使用 Gazebo Harmonic、yunque-M 运动学模型和一个 MCP stdio 会话。请先关闭旧版 `app.py` 或 `mission_host.py`，避免抢占相机或仿真控制权。
 
 ## 首次准备

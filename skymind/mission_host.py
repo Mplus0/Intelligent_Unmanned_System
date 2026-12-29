@@ -13,13 +13,7 @@ import uuid
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 
-SYSTEM="""You are a simulation-only SkyMind mission planner. Call get_context before planning. Use only advertised tools and known references. In world XY, trace.rotation_deg > 0 is counterclockwise and < 0 is clockwise (顺时针90度=-90), scale 0.5 is half size. Preview first. If the user requests submission, you MUST call submit_mission with the returned plan_id and a unique request_id. Preview alone only creates a draft; submit_mission only creates WAITING_CONFIRMATION and never starts motion. Local confirmation is a separate operator action unavailable to you. Never claim execution unless get_mission verifies it. Active mission changes require explicit operator cancellation. To edit waiting plan, use replace_plan_id. Ask if ambiguous. Never expose or access real flight hardware. Use move_relative with dx (right), dy (forward), dz (up) in metres; supply zero on unused axes. 往前飞2米、上升1米 => dx=0,dy=2,dz=1. Use fly_pattern with pattern circle/square/figure8/spiral, radius in metres (default 1), turns (default 1), altitude_delta TOTAL gain. 螺旋上升1.2米 => spiral,altitude_delta=1.2. Trace imported for latest drawing. From GROUND take off first (1.5m); from HOLD resume via takeoff. “最后降落” requires a final {"action":"land"} step. Include every requested action in order. Reply in Chinese briefly."""
-
-def system_for(backend):
-    if backend=='px4_nav':
-        from px4_nav import PROMPT
-        return PROMPT
-    return SYSTEM
+SYSTEM="""Use world Z between 0.3 and 4.2 m for all airborne targets. You are a simulation-only SkyMind mission planner. Call get_context before planning. Use only advertised tools and known references. In world XY, trace.rotation_deg > 0 is counterclockwise and < 0 is clockwise (顺时针90度=-90), scale 0.5 is half size. Preview first. If the user requests submission, you MUST call submit_mission with the returned plan_id and a unique request_id. Preview alone only creates a draft; submit_mission only creates WAITING_CONFIRMATION and never starts motion. Local confirmation is a separate operator action unavailable to you. Never claim execution unless get_mission verifies it. Active mission changes require explicit operator cancellation. To edit waiting plan, use replace_plan_id. Ask if ambiguous. Never expose or access real flight hardware. Use move_relative with dx (right), dy (forward), dz (up) in metres; supply zero on unused axes. 往前飞2米、上升1米 => dx=0,dy=2,dz=1. Use fly_pattern with pattern circle/square/figure8/spiral, radius in metres (default 1), turns (default 1), altitude_delta TOTAL gain. 螺旋上升1.2米 => spiral,altitude_delta=1.2. Trace imported for latest drawing. From GROUND take off first (1.5m); from HOLD resume via takeoff. “最后降落” requires a final {"action":"land"} step. Include every requested action in order. Reply in Chinese briefly."""
 
 def send_operator(directory, payload):
     p=pathlib.Path(directory)
@@ -38,24 +32,6 @@ def offline_steps(text,context):
     text=text.translate(str.maketrans('零一二三四五六七八九','0123456789')).replace('十','10')
     text=re.sub(r'(?<=\d)点(?=\d)', '.', text).replace('半米','0.5米')
     number=r'([+-]?\d+(?:\.\d+)?)'
-    if context.get('backend')=='px4_nav':
-        if '探索' in text or '建图' in text: return [{'action':'survey'}]
-        nums=list(map(float,re.findall(number,text)))
-        if '巡逻' in text and len(nums)>=6 and len(nums)%3==0:
-            steps=[dict(action='patrol',points=[nums[i:i+3] for i in range(0,len(nums),3)])]
-        elif 'b点' in text:
-            steps=[dict(action='fly_to',position=context['waypoints']['B'])]
-        elif len(nums)==3:
-            steps=[dict(action='move_relative',dx=nums[0],dy=nums[1],dz=nums[2]) if '相对' in text else dict(action='fly_to',position=nums)]
-        else:
-            offsets=[0.,0.,0.]
-            for direction,n in re.findall(r'(前|后|左|右|上升|下降)[飞移走动 ]*'+number,text):
-                j,k={'前':(1,1),'后':(1,-1),'左':(0,-1),'右':(0,1),'上升':(2,1),'下降':(2,-1)}[direction]
-                offsets[j]+=k*float(n)
-            if not any(offsets): raise ValueError('请指定B点、三维坐标、巡逻航点或区域探索')
-            steps=[dict(action='move_relative',dx=offsets[0],dy=offsets[1],dz=offsets[2])]
-        if '返航' in text: steps.append(dict(action='return_home'))
-        return steps
     def value(regex,default=0):
         m=re.search(regex,text)
         return float(m[1]) if m else default
@@ -125,7 +101,7 @@ async def language_round(session,models_tools,history,text,invoke=None):
     history.append({'role':'user','content':text})
     preview_id=None
     submitted=False
-    final_land=not any(t['function'].get('description','').startswith('预览 Urban') for t in models_tools) and bool(re.search(r'(?:最后|然后|接着|再|并)\s*(?:自动)?降落',text))
+    final_land=bool(re.search(r'(?:最后|然后|接着|再|并)\s*(?:自动)?降落',text))
     explicit_submit=(('提交' in text and not any(w in text for w in ('不要提交','不提交','仅预览','只预览')))
                      or bool(re.search(r'\bsubmit\b',text,re.I) and not re.search(r'\b(?:do not|don.t|never) submit\b',text,re.I)))
     for _ in range(8):
@@ -231,13 +207,13 @@ async def demo(session,directory):
 def mcp_child_env():
     # The SDK deliberately limits inherited variables. Forward only the chosen
     # simulator runtime paths and partition, never model API credentials.
-    return {k:os.environ[k] for k in ('SKYMIND_NAV_ROOT','DISPLAY','XAUTHORITY','XDG_RUNTIME_DIR','SKYMIND_GZ_CONTAINER','GZ_PARTITION','GZ_IP',
+    return {k:os.environ[k] for k in ('SKYMIND_GZ_CONTAINER','GZ_PARTITION','GZ_IP',
             'PYTHONPATH','LD_LIBRARY_PATH','AMENT_PREFIX_PATH') if k in os.environ}
 
 
 async def main():
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--backend',choices=['mock','gazebo','px4_nav'],default='mock')
+    p.add_argument('--backend',choices=['mock','gazebo','gazebo_super'],default='mock')
     p.add_argument('--backend-python')
     p.add_argument('--drawing','--drawing-file',dest='drawing')
     p.add_argument('--llm',action='store_true')
@@ -259,7 +235,7 @@ async def main():
                 if args.demo: await demo(session,directory); return
                 llm_tools=[{'type':'function','function':{'name':t.name,'description':t.description,
                            'parameters':t.inputSchema}} for t in tools]
-                history=[{'role':'system','content':system_for(args.backend)}]
+                history=[{'role':'system','content':SYSTEM}]
                 print('模式:', '在线 LLM' if args.llm else '离线模板（非 AI）',
                       '\n输入语句/JSON 步骤； /confirm <mission_id> 执行； /submit <plan_id>； /status <id>； /cancel <id>； /context； /stop； /quit')
                 panel_task=None

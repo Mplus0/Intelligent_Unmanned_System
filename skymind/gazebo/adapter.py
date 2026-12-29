@@ -35,8 +35,9 @@ def main(mock=False, mission=False):
     if mock:
         sample = (0.,0.,.12,0.),time.monotonic(),0.
 
+    velocity=(0.,0.,0.)
     def receive(msg):
-        nonlocal sample,previous_stamp
+        nonlocal sample,previous_stamp,velocity
         p,q = msg.pose.position,msg.pose.orientation
         stamp = (msg.header.stamp.sec,msg.header.stamp.nsec)
         with lock:
@@ -49,11 +50,19 @@ def main(mock=False, mission=False):
                 return
             yaw = math.atan2(2*(q.w*q.z+q.x*q.y),1-2*(q.y*q.y+q.z*q.z))
             v = msg.twist.linear
+            c,s=math.cos(yaw),math.sin(yaw)
+            velocity=(c*v.x-s*v.y,s*v.x+c*v.y,v.z)
             sample = (p.x,p.y,p.z,yaw),time.monotonic(),math.hypot(v.x,v.y,v.z)
 
     if not mock and not node.subscribe(Odometry,MODEL+'/odometry',receive):
         raise RuntimeError('Cannot subscribe to simulator odometry')
-    ctrl = Flight()
+    bridge=None
+    if not mock and mission:
+        from .super_bridge import Bridge, SuperFlight
+        bridge=Bridge()
+        ctrl=SuperFlight(bridge)
+    else:
+        ctrl=Flight()
     state,pos = 'WAIT ODOM',[0.,0.,0.]
     pending = None
     done = threading.Event()
@@ -71,7 +80,7 @@ def main(mock=False, mission=False):
                     reply = [key,state,pos,ctrl.goal]
                     if mission:
                         pose,received,speed = sample
-                        reply.append(dict(phase=ctrl.phase,speed=speed,
+                        reply.append(dict(phase=ctrl.phase,speed=speed,planner=bridge.status(time.monotonic()) if bridge else None,
                                           odom_valid=(pose is not None and
                                                       (mock or 0<=time.monotonic()-received<=.30))))
                 print(json.dumps(reply),flush=True)
@@ -112,6 +121,7 @@ def main(mock=False, mission=False):
                 if pending is not None:
                     ctrl.observe(*pending,pose)
                     pending = None
+                if bridge: ctrl.velocity=velocity
                 state,(forward,left,vertical) = ctrl.tick(now,dt,pose,received,speed)
                 if pose and all(map(math.isfinite,pose)):
                     pos = list(pose[:3])
@@ -125,6 +135,7 @@ def main(mock=False, mission=False):
             for _ in range(3):
                 pub.publish(Twist())
                 time.sleep(.02)
+        if bridge: bridge.close()
 
 
 if __name__ == '__main__':

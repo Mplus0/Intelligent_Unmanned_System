@@ -9,22 +9,18 @@ from mission import MissionManager, TOOLS
 
 async def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--backend',choices=['mock','gazebo','px4_nav'],default='mock')
+    parser.add_argument('--backend',choices=['mock','gazebo','gazebo_super'],default='mock')
     parser.add_argument('--backend-python')
     parser.add_argument('--operator-dir')
     parser.add_argument('--drawing','--drawing-file',dest='drawing')
     parser.add_argument('--gesture',action='store_true',help='Enable local operator gesture channel')
     args=parser.parse_args()
-    manager_type,tools=MissionManager,TOOLS
-    if args.backend=='px4_nav':
-        from px4_nav import NavManager,NAV_TOOLS
-        manager_type,tools=NavManager,NAV_TOOLS
-    manager=manager_type(args.backend,args.backend_python,args.operator_dir,args.drawing,gesture_enabled=args.gesture)
+    manager=MissionManager(args.backend,args.backend_python,args.operator_dir,args.drawing,gesture_enabled=args.gesture)
     server=Server('skymind-simulation')
 
     @server.list_tools()
     async def list_tools():
-        return [Tool(**t) for t in tools]
+        return [Tool(**t) for t in TOOLS]
 
     @server.call_tool()
     async def call_tool(name,arguments):

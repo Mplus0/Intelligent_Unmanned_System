@@ -2,6 +2,7 @@
 import math
 from .velocity import Velocity, ZERO
 
+Z_MIN, Z_MAX = .3, 4.2
 STOP = (0., 0., 0.)
 
 
@@ -87,7 +88,7 @@ class Flight:
                             raise ValueError('preview start no longer matches position')
                     else:
                         route = [(pose[0]+x,pose[1]+y) for x,y in stroke(signal['stroke'])]
-                    if any(max(map(abs,p))>9.5 for p in route):
+                    if any(max(map(abs,p[:2]))>9.5 or (len(p)==3 and not Z_MIN<=p[2]<=Z_MAX) for p in route):
                         raise ValueError('out of bounds')
                 except (ValueError, TypeError, OverflowError):
                     self.message = 'INVALID PATH'
@@ -116,7 +117,7 @@ class Flight:
         if self.last_frame is None or not 0<=now-self.last_frame<=.30:
             self.enter('HOLD',now)
             return 'INPUT LOST',STOP
-        if max(abs(x),abs(y))>=10 or z>3.0:
+        if max(abs(x),abs(y))>=10 or (z>Z_MAX+.1 and self.phase!='LANDING'):
             self.enter('HOLD',now)
             return 'LIMIT',STOP
         target = self.floor if self.phase=='LANDING' else self.height

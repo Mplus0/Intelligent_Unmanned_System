@@ -1,0 +1,237 @@
+{
+  "passed": true,
+  "groups": {
+    "resolution_0.10": {
+      "goals": [
+        [
+          -5,
+          0,
+          1.5
+        ],
+        [
+          -5,
+          5,
+          1.5
+        ],
+        [
+          0,
+          5,
+          1.5
+        ],
+        [
+          0,
+          0,
+          1.5
+        ]
+      ],
+      "arrivals": [
+        {
+          "index": 1,
+          "position": [
+            -4.950000000000004,
+            0.05,
+            1.55
+          ],
+          "seconds": 3.517184416001328
+        },
+        {
+          "index": 2,
+          "position": [
+            -4.95,
+            5.05,
+            1.5500000000000005
+          ],
+          "seconds": 3.499990323998645
+        },
+        {
+          "index": 3,
+          "position": [
+            0.05000000000000071,
+            5.050000000000001,
+            1.5499999999999994
+          ],
+          "seconds": 3.777583383998717
+        },
+        {
+          "index": 4,
+          "position": [
+            0.050000000000000266,
+            0.049999999999999156,
+            1.5499999999999994
+          ],
+          "seconds": 4.011992183000984
+        }
+      ],
+      "arrival_rule": "distance <= 0.35 m and speed <= 0.15 m/s for 1 s",
+      "collision_scope": "sampled odometry versus processed static PCD; not a complete collision proof",
+      "occupancy_snapshot_rule": "latest frame at initial pose after startup readiness plus 2 s stationary warmup",
+      "node_exit_codes_after_shutdown": {
+        "simulator": 0,
+        "planner": 0
+      },
+      "min_sampled_clearance_m": 0.4827190982079505,
+      "path_length_m": 21.975966825579626,
+      "sampled_clearance_passed": true,
+      "world_cloud_frames": 13,
+      "local_map_distinct_origins": 20,
+      "local_map_sliding_observed": true,
+      "occupancy_snapshots": {
+        "occupied": 6548,
+        "inflated": 15510
+      },
+      "map_update": {
+        "samples": 221,
+        "mean_ms": 4.337613429864254,
+        "p95_ms": 10.9379,
+        "max_ms": 93.55380000000001
+      },
+      "replan": {
+        "samples": 177,
+        "mean_ms": 4.262432870056497,
+        "p95_ms": 16.011599999999998,
+        "max_ms": 38.7963
+      },
+      "passed": true
+    },
+    "resolution_0.05": {
+      "goals": [
+        [
+          -5,
+          0,
+          1.5
+        ],
+        [
+          -5,
+          5,
+          1.5
+        ],
+        [
+          0,
+          5,
+          1.5
+        ],
+        [
+          0,
+          0,
+          1.5
+        ]
+      ],
+      "arrivals": [
+        {
+          "index": 1,
+          "position": [
+            -4.974999999999998,
+            0.02500000000000001,
+            1.5250000000000001
+          ],
+          "seconds": 3.500015653000446
+        },
+        {
+          "index": 2,
+          "position": [
+            -4.975,
+            5.0249999999999995,
+            1.525
+          ],
+          "seconds": 3.4994099650011776
+        },
+        {
+          "index": 3,
+          "position": [
+            0.024999999999999467,
+            5.025,
+            1.525
+          ],
+          "seconds": 3.941968232000363
+        },
+        {
+          "index": 4,
+          "position": [
+            0.025000000000003908,
+            0.025000000000000577,
+            1.5250000000000021
+          ],
+          "seconds": 3.817523906000133
+        }
+      ],
+      "arrival_rule": "distance <= 0.35 m and speed <= 0.15 m/s for 1 s",
+      "collision_scope": "sampled odometry versus processed static PCD; not a complete collision proof",
+      "occupancy_snapshot_rule": "latest frame at initial pose after startup readiness plus 2 s stationary warmup",
+      "node_exit_codes_after_shutdown": {
+        "simulator": 0,
+        "planner": 0
+      },
+      "min_sampled_clearance_m": 0.5419091878500567,
+      "path_length_m": 21.931927064149797,
+      "sampled_clearance_passed": true,
+      "world_cloud_frames": 19,
+      "local_map_distinct_origins": 19,
+      "local_map_sliding_observed": true,
+      "occupancy_snapshots": {
+        "occupied": 17077,
+        "inflated": 15510
+      },
+      "map_update": {
+        "samples": 163,
+        "mean_ms": 20.275420552147242,
+        "p95_ms": 80.0301000000001,
+        "max_ms": 687.8870000000001
+      },
+      "replan": {
+        "samples": 178,
+        "mean_ms": 10.439496780898876,
+        "p95_ms": 29.68794,
+        "max_ms": 100.203
+      },
+      "passed": true
+    }
+  },
+  "map": {
+    "source": "/workspace/exp/exp13/runs/20261215_115643_453723/scans.pcd",
+    "source_sha256": "65d89b81ab0bcf1e144bb3c59966c9cdd0c440e7dea82b2f1a8ae9294f97c306",
+    "source_points": 2190840,
+    "finite_points": 2190840,
+    "cropped_points": 889423,
+    "output_points": 291330,
+    "leaf_m": 0.1,
+    "crop_xyz": [
+      -20,
+      30,
+      -20,
+      20,
+      -2,
+      8
+    ],
+    "source_bounds": [
+      [
+        -204.0345916748047,
+        -54.9891242980957,
+        -5.489631175994873
+      ],
+      [
+        372.4930419921875,
+        194.98431396484375,
+        102.87500762939453
+      ]
+    ],
+    "output_bounds": [
+      [
+        -19.99579620361328,
+        -18.977033615112305,
+        -1.9758529663085938
+      ],
+      [
+        29.99944496154785,
+        19.86574935913086,
+        7.999919891357422
+      ]
+    ],
+    "size_xyz_m": [
+      49.99524116516113,
+      38.842782974243164,
+      9.975772857666016
+    ],
+    "output_sha256": "752f5d91400a751d9ed4ffd00b9b83bcadda1596a854a4cd2d5785a152f44467",
+    "output_fields": "XYZ float32; extra input fields deliberately discarded"
+  }
+}

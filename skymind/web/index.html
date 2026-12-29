@@ -46,9 +46,9 @@ details{border-top:1px solid var(--edge);padding:5px 0;overflow-wrap:anywhere}su
 <main>
 <section>
 <h2><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="2" y="5" width="14" height="14" rx="3"/><path d="m16 10 6-3v10l-6-3z"/></svg>视觉控制 <small id="cam" class="push"></small></h2>
-<div id="navdata" hidden style="color:var(--mint);line-height:1.7"></div><nav><button id="direct" class="selected">手势直控飞行</button><button id="draw">隔空 / 鼠标画轨</button></nav>
+<nav><button id="direct" class="selected">手势直控飞行</button><button id="draw">隔空 / 鼠标画轨</button></nav>
 <div class="viewport"><div id="placeholder"><svg width="54" height="46" viewBox="0 0 54 46" stroke="currentColor" fill="none" stroke-width="1.7"><rect x="5" y="9" width="32" height="27" rx="5"/><path d="M37 18 49 12V33L37 27M4 3L48 43"/></svg><span id="empty">未启用相机</span></div><img hidden id="photo" alt="相机实时预览"><canvas id="pad" width="640" height="480"></canvas><div class="overlay" id="hint"></div></div>
-<div class="actions"><button id="takeoff">↑ 起飞</button><button id="land">↓ 降落</button><button id="home" hidden>返航降落</button><button id="stop" class="danger">■ 急停</button><div id="drawtools" hidden><button id="clear">清空</button><button id="save" class="primary">保存画作</button></div></div>
+<div class="actions"><button id="takeoff">↑ 起飞</button><button id="land">↓ 降落</button><button id="stop" class="danger">■ 急停</button><div id="drawtools" hidden><button id="clear">清空</button><button id="save" class="primary">保存画作</button></div></div>
 </section>
 <section>
 <h2><svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.7"><path d="m2 8 10-5 10 5-10 5zM2 12l10 5 10-5M2 16l10 5 10-5"/></svg>飞行轨迹 <small id="phase"></small><span class="legend push"><span><i></i>计划</span><span><i class="blue"></i>实测</span></span></h2>
@@ -79,7 +79,7 @@ async function post(path,data){
  const r=await fetch('/api/'+path,{method:'POST',headers:form?{}:{'Content-Type':'application/json'},body:form?data:JSON.stringify(data)});
  const out=await r.json();if(!r.ok)throw Error(out.detail||'请求失败');return out
 }
-for(const action of ['direct','draw','takeoff','land','home','stop','confirm','arm','cancel','submit']){
+for(const action of ['direct','draw','takeoff','land','stop','confirm','arm','cancel','submit']){
  $(action).onclick=()=>post('operator',{action,mission_id:S.context?.active_mission,plan_id:S.draft?.plan_id}).catch(e=>notice(e.message))
 }
 const pad=$('pad');
@@ -122,10 +122,10 @@ function plot(){
  else{tc.fillStyle='#708698';tc.font='22px sans-serif';tc.fillText('暂无画作',35,57)}
  const el=$('map'),w=el.clientWidth,h=el.clientHeight,c=el.getContext('2d'),ratio=devicePixelRatio;
  el.width=w*ratio;el.height=h*ratio;c.scale(ratio,ratio);
- const extent=Math.min(1e6,Math.ceil(Math.max(3,...path.concat(actual,[pos]).map(p=>Math.max(Math.abs(p[0]),Math.abs(p[1]))))));
+ const extent=Math.ceil(Math.max(3,...path.concat([pos]).map(p=>Math.max(Math.abs(p[0]),Math.abs(p[1])))));
  const k=topDown?Math.min(w,h)*.43/extent:Math.min(w/(3*extent+2),h/(1.6*extent+3.8));
  function proj([x,y,z=0]){return topDown?[w/2+x*k,h/2-y*k]:[w/2+(x-y)*k*.88,h*.5+k*(1.25-(x+y)*.4-z*.91)]}
- const grid=S.context?.backend==='px4_nav'?Math.max(1,Math.ceil(extent/15)):1;for(let i=-Math.ceil(extent/grid)*grid;i<=extent;i+=grid){
+ for(let i=-extent;i<=extent;i++){
   for(let pair of [[[i,-extent],[i,extent]],[[-extent,i],[extent,i]]])line(c,pair.map(proj),i?'#203346':'#405669',1)
  }
  c.font='11px monospace';c.fillStyle='#92aabd';
@@ -134,7 +134,7 @@ function plot(){
   if(key==='Z')line(c,[proj([0,0]),proj(p)],'#455a70',1);
   let [x,y]=proj(p);c.fillText(key,x+4,y-3)
  }
- c.fillText('1 格 = '+grid+' m',13,h-13);
+ c.fillText('1 格 = 1 m',13,h-13);
  line(c,path.map(proj),orange,4);
  line(c,(id?actual:S.trail||[]).map(proj),cyan,2.2);
  const [x,y]=proj(pos);
@@ -145,10 +145,6 @@ function plot(){
 const names={takeoff:'起飞',land:'降落',hover:'悬停',trace:'画作',move_relative:'相对移动',move_to:'航点',fly_pattern:'图形飞行',spiral:'螺旋',circle:'圆形',square:'正方形',figure8:'8 字'};
 function describe(s){
  let a=s.action;
- if(a==='fly_to')return '飞往 ('+s.position.join(', ')+')';
- if(a==='survey')return '探索区域 '+s.volume.join(', ')+' → 返航';
- if(a==='patrol')return '巡逻 '+s.points.map(p=>'('+p.join(',')+')').join(' → ');
- if(a==='return_home')return '返航';
  return names[a]+({hover:' '+s.duration_s+' 秒',trace:' '+s.drawing_id+' × '+s.scale+' · '+s.rotation_deg+'°',move_to:' '+s.waypoint_id,
  move_relative:' ΔXYZ ('+[s.dx,s.dy,s.dz].join(', ')+') m',fly_pattern:' '+names[s.pattern]+' · 半径 '+s.radius+' m · '+(s.turns||1)+' 圈 · ΔZ '+(s.altitude_delta||0)+' m'}[a]||'')
 }
@@ -156,19 +152,7 @@ function update(){
  const ctx=S.context,m=S.mission,d=S.draft,active=!!ctx.active_mission,waiting=m.status==='WAITING_CONFIRMATION',draw=S.mode==='draw';
  $('link').textContent=ctx.telemetry_fresh?'遥测在线':'等待遥测';$('link').className='push '+(ctx.telemetry_fresh?'green':'');
  if(S.error){$('link').textContent='遥测异常';$('link').className='push'}
- const nav=ctx.backend==='px4_nav',metrics=m.metrics||{};
- if(nav){
-   $('direct').parentElement.hidden=true;
-   for(const id of ['direct','draw','takeoff','land'])$(id).hidden=true;
-   $('home').hidden=false;$('home').disabled=m.status!=='EXECUTING'||!metrics.armed||m.returning;
-   $('stop').textContent='中止并降落';
-   document.querySelector('.mini').hidden=true;
-   $('navdata').hidden=false;
-   $('navdata').textContent='DARPA Urban · '+(metrics.planner||'待命')+' · '+(ctx.cells??'—')+' 体素 · '+(metrics.distance_m??0).toFixed(1)+' m · 均速 '+(metrics.mean_mps??0).toFixed(2)+' m/s · '+(metrics.collision_free==null?'接触待判定':metrics.collision_free?'无碰撞':'发生碰撞');
-   ['飞到B点，提交','相对移动 [2,0,1]','区域探索建图'].forEach((v,i)=>{const b=$('examples').children[i];if(b&&b.textContent!==v)b.textContent=v});
-   if(!ctx.telemetry_fresh&&!S.error)$('link').textContent=active?'等待实时遥测':'场景起点';
- }
- $('backend').textContent=nav?'PX4 · ROS 2':ctx.backend==='gazebo'?'GAZEBO':'MOCK';
+ $('backend').textContent=ctx.backend==='gazebo'?'GAZEBO':'MOCK';
  $('phase').textContent=ctx.phase||'—';$('clock').textContent=new Date().toLocaleTimeString('zh-CN');
  ['x','y','z','speed'].forEach((k,i)=>$(k).textContent=(i===3?ctx.speed:ctx.position?.[i])?.toFixed(2)??'—');
  $('model').textContent=S.busy?'规划中…':S.llm?'LLM · MCP':'离线模板 · MCP';
@@ -177,10 +161,6 @@ function update(){
  if(S.video&&!$('photo').hasAttribute('src'))$('photo').src='/api/video';
  $('photo').hidden=!S.video;
  $('hint').textContent=m.gesture_armed?'先张掌或握拳，再竖拇指保持 0.35 秒':draw?'伸食指描画，或用鼠标拖动':active?'任务已锁定直控':!S.video?'可用下方按钮起降，或切换到画轨模式':ctx.phase==='FLY'?'张掌解锁 → 食指指向 · '+ctx.state:'请先起飞，再张掌解锁';
- if(nav&&!m.gesture_armed){
-   $('hint').textContent='自主导航 · 确认后启动仿真，到达后自动降落';
-   $('empty').textContent=metrics.run||'Urban Circuit · LiDAR';
- }
  $('drawtools').hidden=!draw;pad.classList.toggle('draw',draw);$('draw').classList.toggle('selected',draw);$('direct').classList.toggle('selected',!draw);
  $('takeoff').disabled=!ctx.telemetry_fresh||active||!['GROUND','HOLD'].includes(ctx.phase);$('land').disabled=!ctx.telemetry_fresh||active||ctx.phase==='GROUND';
  $('takeoff').textContent=ctx.phase==='HOLD'?'↑ 恢复':'↑ 起飞';
@@ -190,7 +170,7 @@ function update(){
  $('mid').textContent=d?.plan_id||m.mission_id||'';
  const steps=d?.steps||m.plan_steps||[];
  const summary=steps.map((s,i)=>(!d&&m.status==='EXECUTING'&&i===m.step_index?'▶ ':'')+(i+1)+'. '+describe(s)).join('　→　');
- const info=(summary||'等待任务计划')+(nav&&summary?' → 自动降落':'')+(!d&&m.error?' · '+m.error:'');
+ const info=(summary||'等待任务计划')+(!d&&m.error?' · '+m.error:'');
  if($('steps').textContent!==info)$('steps').textContent=info;
  let key=JSON.stringify(S.events);
  if(key!==eventKey&&S.events.length){eventKey=key;$('events').replaceChildren();

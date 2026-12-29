@@ -23,6 +23,8 @@ Intelligent_Unmanned_System/
 │   ├── exp10/
 │   ├── exp11/
 │   ├── exp12/
+│   ├── exp13/                 # FAST-LIO2 数据适配、回放建图与一键验收
+│   ├── exp14/                 # 真实地图后处理、闭环导航与分辨率 A/B 验收
 │   └── tools/                 # SUPER 日志分析工具
 └── rdk_x5_ws/
     ├── README.md
@@ -43,6 +45,8 @@ Intelligent_Unmanned_System/
 | [exp/exp10](exp/exp10/) | 本次实验：仿真环境构建、自主导航基础验证及 SUPER 编译修复记录；源码见 `SUPER/`、`FAST_LIO/` |
 | [exp/exp11](exp/exp11/README.md) | 双轨迹安全机制 A/B 对照、日志归档与飞行数据分析 |
 | [exp/exp12](exp/exp12/README.md) | 高速及密集场景自动航点评测与三次实验综合报告 |
+| [exp/exp13](exp/exp13/README.md) | Livox 数据转换、FAST-LIO2 定位建图、PCD 导出与一键验收 |
+| [exp/exp14](exp/exp14/README.md) | 真实地图裁剪降采样、SUPER 闭环导航、ROG-Map 分辨率对照与一键验收 |
 
 ## 本次实验源码与 Docker 环境
 

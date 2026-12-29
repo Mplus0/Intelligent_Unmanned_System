@@ -1,4 +1,5 @@
-"""Print a self-contained Gazebo Harmonic velocity test fixture. No downloaded assets."""
+"""Print a self-contained Gazebo Harmonic warehouse with bundled meshes."""
+from .warehouse import hall
 from math import atan2, hypot
 from pathlib import Path
 from xml.sax.saxutils import escape
@@ -28,19 +29,15 @@ def world():
         parts = [f"<visual name='super_visual'><pose>0 0 0 0 0 0</pose>"
                  f"<geometry><mesh><uri>{mesh_uri}</uri><scale>1 1 1</scale>"
                  f"</mesh></geometry></visual>"]
-    floor = [visual('floor','0 0 -.05 0 0 0',box('22 22 .1'),'.19 .25 .31')]
-    for i in range(-10,11):
-        for k in (0,1):
-            floor.append(visual(f'line{k}_{i}',f'{i*k} {i*(1-k)} .001 0 0 {k*1.5707963}',
-                                box('20 .018 .002'),'.38 .5 .58'))
     return f"""<sdf version="1.9"><world name="trainer">
     <physics name="step" type="ignored"><max_step_size>0.002</max_step_size><real_time_factor>1</real_time_factor></physics>
     <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics"/>
     <plugin filename="gz-sim-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster"/>
     <plugin filename="gz-sim-user-commands-system" name="gz::sim::systems::UserCommands"/>
-    <light name="sun" type="directional"><direction>-.5 .2 -1</direction><cast_shadows>true</cast_shadows><diffuse>.95 .95 .95 1</diffuse></light>
-    <model name="pad"><static>true</static><link name="floor">{''.join(floor)}
-    <collision name="base"><pose>0 0 -.05 0 0 0</pose><geometry>{box('22 22 .1')}</geometry></collision></link></model>
+    <scene><ambient>.68 .69 .72 1</ambient><background>.65 .76 .87 1</background></scene>
+    <light name="sun" type="directional"><direction>-.15 .1 -1</direction><cast_shadows>false</cast_shadows><diffuse>.55 .55 .55 1</diffuse></light>
+    <model name="pad"><static>true</static><link name="floor">{hall()}
+    <collision name="base"><pose>0 0 -.05 0 0 0</pose><geometry>{box('28 28 .1')}</geometry></collision></link></model>
     <model name="skymind_sim"><pose>0 0 .12 0 0 0</pose><link name="body">
     <gravity>false</gravity><inertial><mass>1</mass><inertia><ixx>.032</ixx><iyy>.032</iyy><izz>.06</izz></inertia></inertial>
     <collision name="body"><geometry>{box('.62 .62 .24')}</geometry></collision>{''.join(parts)}</link>

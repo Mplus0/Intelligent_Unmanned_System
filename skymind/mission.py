@@ -10,7 +10,7 @@ import time
 import uuid
 
 from jsonschema import Draft202012Validator
-from gazebo.flight import stroke
+from gazebo.flight import stroke,Z_MIN,Z_MAX
 
 ROOT = pathlib.Path(__file__).resolve().parent
 TOOLS = json.loads((ROOT/'spec/MCP工具定义.json').read_text())['tools']
@@ -93,7 +93,7 @@ class FreshThumb:
 
 class MissionManager:
     def __init__(self, backend='mock', backend_python=None, operator_dir=None, drawing=None, autostart=True, gesture_enabled=False):
-        if backend not in ('mock', 'gazebo','px4_nav'):
+        if backend not in ('mock', 'gazebo', 'gazebo_super'):
             raise ValueError('simulation backend only')
         self.backend = backend
         self.gesture_enabled=gesture_enabled
@@ -132,7 +132,7 @@ class MissionManager:
     def context(self):
         self.refresh_drawing()
         t = self.telemetry
-        return {'backend':self.backend,'phase':t['phase'],'state':t['state'],
+        return {'backend':self.backend,'planner':t.get('planner'),'height_range':[Z_MIN,Z_MAX],'phase':t['phase'],'state':t['state'],
                 'position':t['pos'],'speed':t['speed'],'telemetry_fresh':self.valid(),
                 'active_mission':self.active,'last_mission':next(reversed(self.missions), None),'available_actions':list(ACTIONS),
                 'drawing_ids':list(self.drawings),'drawing_note':'demo_arrow and demo_L are predefined; imported is local file',
@@ -156,10 +156,6 @@ class MissionManager:
         airborne = start[2]>.17
         current = list(start)
         compiled=[]
-        if self.backend=='px4_nav':
-            from px4_nav import route
-            compiled=route(steps)
-            steps=[]
         for raw in steps:
             s=copy.deepcopy(raw)
             a=s['action']
@@ -196,6 +192,7 @@ class MissionManager:
                 s['path']=[[current[0]+x-v[0][0],current[1]+y-v[0][1],current[2]] for x,y in v]
             if 'path' in s:
                 if any(max(map(abs,p))>9.5 for p in s['path']): raise ValueError('OUT_OF_BOUNDS')
+                if any(not Z_MIN<=v[2]<=Z_MAX for v in s['path']): raise ValueError('高度须在 0.3 到 4.2 米之间')
                 current=list(s['path'][-1])
             s['target']=list(current)
             compiled.append(s)
@@ -308,7 +305,7 @@ class MissionManager:
             return {'takeoff':'TAKEOFF','land':'LAND','hover':'Missing'}[a]
         if now-m['started'] > (125 if 'path' in s else 20):
             self.finish(m,'FAILED','STEP_TIMEOUT'); return 'STOP'
-        if t['state'] in ('ALTITUDE ERROR','LIMIT','INPUT LOST','VERTICAL TIMEOUT','TRACE TIMEOUT','INVALID PATH'):
+        if t['state'] in ('SUPER TIMEOUT','SUPER OFFLINE','ALTITUDE ERROR','LIMIT','INPUT LOST','VERTICAL TIMEOUT','TRACE TIMEOUT','INVALID PATH'):
             self.finish(m,'FAILED',t['state']); return 'STOP'
         done=False
         if a=='takeoff': done=t['phase']=='FLY' and abs(t['pos'][2]-s['target'][2])<.08 and t['speed']<.15
@@ -339,9 +336,6 @@ class MissionManager:
                 return self.direct['direct']
             return None
         self.direct=None
-        if args.get('home') and args['home']==self.active and self.backend=='px4_nav':
-            m=self.missions[self.active]
-            if m['status']=='EXECUTING': m['returning']=True
         if args.get('cancel') and args['cancel']==self.active:
             self.cancel(self.active)
         if args.get('arm') and args['arm']==self.active and self.gesture_enabled:
