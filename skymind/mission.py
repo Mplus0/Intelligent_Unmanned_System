@@ -363,6 +363,7 @@ class MissionManager:
     def run(self):
         cmd=[self.python,'-m','gazebo.adapter','--mission']
         if self.backend=='mock': cmd.append('--mock')
+        elif self.backend=='gazebo_super': cmd.append('--super')
         try:
             with subprocess.Popen(cmd,cwd=ROOT,stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True,bufsize=1) as p:
                 self.proc=p

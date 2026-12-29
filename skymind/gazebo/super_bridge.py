@@ -39,31 +39,47 @@ def track(pose,ref,velocity):
 
 class Bridge:
     def __init__(self):
-        code=Path(__file__).with_name('super_ros.py').read_text()
-        self.proc=subprocess.Popen(['docker','exec','-i','super','bash','-c',
-            'source /opt/ros/humble/setup.bash && source /workspace/SUPER/install/setup.bash && exec python3 -u -c "$1"',
-            'bridge',code],stdin=subprocess.PIPE,stdout=subprocess.PIPE)
-        os.set_blocking(self.proc.stdin.fileno(),False)
+        self.code=Path(__file__).with_name('super_ros.py').read_text()
+        self.proc=None
         self.ready=0
         self.ref=(0,0,STOP,STOP)
         self.sent=0
-        threading.Thread(target=self.read,daemon=True).start()
+        self.retry=0
+        self.closed=False
+        self.connect()
 
-    def read(self):
-        for line in self.proc.stdout:
+    def connect(self):
+        if self.closed or (self.proc and self.proc.poll() is None): return
+        self.retry=time.monotonic()+2
+        try:
+            proc=subprocess.Popen(['docker','exec','-i','super','bash','-c',
+                'source /opt/ros/humble/setup.bash && source /workspace/SUPER/install/setup.bash && exec python3 -u -c "$1"',
+                'bridge',self.code],stdin=subprocess.PIPE,stdout=subprocess.PIPE)
+        except OSError:
+            return
+        os.set_blocking(proc.stdin.fileno(),False)
+        self.proc=proc
+        threading.Thread(target=self.read,args=(proc,),daemon=True).start()
+
+    def read(self,proc):
+        for line in proc.stdout:
             if not line.startswith(b'['): continue
-            row=json.loads(line)
+            try: row=json.loads(line)
+            except ValueError: continue
             if len(row)==2: self.ready=row[0] if row[1] else 0
             elif len(row)==4 and all(map(math.isfinite,row[2]+row[3])): self.ref=row
-        self.ready=0
+        if self.proc is proc: self.ready=0
 
     def send(self,now,pose,velocity,target):
+        if not self.proc or self.proc.poll() is not None:
+            if now>=self.retry: self.connect()
+            return False
         data=json.dumps([now,pose,velocity,target]).encode()+b'\n'
         try:
             os.write(self.proc.stdin.fileno(),data)
             if target: self.sent+=1
             return True
-        except (BlockingIOError,BrokenPipeError):
+        except (BlockingIOError,BrokenPipeError,OSError):
             return False
 
     def status(self,now):
@@ -71,7 +87,10 @@ class Bridge:
                     commands=self.ref[1],goals=self.sent)
 
     def close(self):
-        self.proc.stdin.close()
+        self.closed=True
+        if not self.proc: return
+        try: self.proc.stdin.close()
+        except OSError: pass
         try: self.proc.wait(timeout=1)
         except subprocess.TimeoutExpired: self.proc.terminate()
 
@@ -120,7 +139,7 @@ class SuperFlight(Flight):
         if not online:
             if self.phase=='TRACE':
                 self.enter('HOLD',now)
-                state='SUPER OFFLINE'
+                state,local='SUPER OFFLINE',STOP
             self.clear()
             target=None
         if target is not None and math.dist(target,pose[:3])<.1:
@@ -133,21 +152,22 @@ class SuperFlight(Flight):
             self.target=target
             self.issued=now
         if self.phase in ('CLIMB','LANDING','GROUND','HOLD'): return state,local
-        if not self.target: return state,STOP
+        hold=(0.,0.,local[2]) if self.phase=='FLY' else STOP
+        if not self.target: return state,hold
         stamp,_,pos,vel=self.bridge.ref
         # SUPER snaps endpoints to 10 cm voxel centres and stops publishing
         # in WAIT_GOAL. Remove the final quantisation bias at low speed.
         if math.dist(self.target,pose[:3])<.105 and speed<.3:
             if self.phase=='FLY' and not self.steering and speed<.04:
                 self.clear()
-                return state,STOP
+                return state,hold
             return state,track(pose,self.target,STOP)
         if stamp<self.since or now-stamp>.20:
             if math.dist(self.target,pose[:3])<.105:
                 if self.phase=='FLY': self.clear()
-                return state,STOP
-            if now-max(self.since,stamp)>2.:
+                return state,hold
+            if now-max(self.since,self.issued,stamp)>2.:
                 self.enter('HOLD',now)
                 return 'SUPER TIMEOUT',STOP
-            return state,STOP
+            return state,hold
         return state,track(pose,pos,vel)

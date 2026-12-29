@@ -13,7 +13,7 @@ from .flight import Flight
 MODEL = '/model/skymind_sim'
 
 
-def main(mock=False, mission=False):
+def main(mock=False, mission=False, use_super=False):
     if not mock:
         # One velocity publisher per local Gazebo partition, including legacy clients.
         if sys.platform.startswith('linux'):
@@ -57,7 +57,7 @@ def main(mock=False, mission=False):
     if not mock and not node.subscribe(Odometry,MODEL+'/odometry',receive):
         raise RuntimeError('Cannot subscribe to simulator odometry')
     bridge=None
-    if not mock and mission:
+    if not mock and use_super:
         from .super_bridge import Bridge, SuperFlight
         bridge=Bridge()
         ctrl=SuperFlight(bridge)
@@ -142,6 +142,7 @@ if __name__ == '__main__':
     import argparse
     parser = argparse.ArgumentParser()
     parser.add_argument('--mission',action='store_true',help='Include phase, speed and odometry status')
+    parser.add_argument('--super',dest='use_super',action='store_true',help='Route waypoints and steering through SUPER planner container')
     parser.add_argument('--mock',action='store_true',help='Local kinematic simulation, no Gazebo connection')
     args = parser.parse_args()
-    main(args.mock,args.mission)
+    main(args.mock,args.mission,args.use_super)

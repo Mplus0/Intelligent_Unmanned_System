@@ -42,7 +42,7 @@ details{border-top:1px solid var(--edge);padding:5px 0;overflow-wrap:anywhere}su
 @media(max-width:950px){.legend{gap:5px}#mic{font-size:12px}section{padding:10px}.stat{padding-left:6px}button{padding:6px 9px}header time{display:none}}
 @media(max-width:780px){main{display:flex;height:auto;flex-direction:column}section{height:420px}section:nth-child(n+3){height:330px}header span{display:none}.actions{gap:4px}#drawtools{gap:3px}.row{flex-wrap:wrap}.stat small{font-size:10px}#task button{font-size:12px}header{height:55px}.legend{font-size:11px}#mic{padding:7px}}
 </style></head><body>
-<header><svg viewBox="0 0 36 36" width="36" fill="none" stroke="#69e5d1" stroke-width="2.3"><path d="M3 27 18 5l15 22-15-7z"/><path d="m9 31 9-5 9 5"/></svg><strong>SkyMind</strong><span>飞行控制台</span><small class="push" id="link">正在连接</small><b id="backend">—</b><time class="muted" id="clock"></time></header>
+<header><svg viewBox="0 0 36 36" width="36" fill="none" stroke="#69e5d1" stroke-width="2.3"><path d="M3 27 18 5l15 22-15-7z"/><path d="m9 31 9-5 9 5"/></svg><strong>SkyMind</strong><span>飞行控制台</span><small class="push" id="link">正在连接</small><small id="planner" hidden></small><b id="backend">—</b><time class="muted" id="clock"></time></header>
 <main>
 <section>
 <h2><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="2" y="5" width="14" height="14" rx="3"/><path d="m16 10 6-3v10l-6-3z"/></svg>视觉控制 <small id="cam" class="push"></small></h2>
@@ -152,7 +152,13 @@ function update(){
  const ctx=S.context,m=S.mission,d=S.draft,active=!!ctx.active_mission,waiting=m.status==='WAITING_CONFIRMATION',draw=S.mode==='draw';
  $('link').textContent=ctx.telemetry_fresh?'遥测在线':'等待遥测';$('link').className='push '+(ctx.telemetry_fresh?'green':'');
  if(S.error){$('link').textContent='遥测异常';$('link').className='push'}
- $('backend').textContent=ctx.backend==='gazebo'?'GAZEBO':'MOCK';
+ $('backend').textContent=ctx.backend==='gazebo_super'?'WAREHOUSE · SUPER':ctx.backend==='gazebo'?'WAREHOUSE · GAZEBO':'MOCK';
+ const pl=ctx.planner;
+ $('planner').hidden=!pl;
+ if(pl){
+  $('planner').textContent=pl.online?(pl.streaming?'SUPER 规划中 · ':'SUPER 在线 · ')+pl.commands+' cmd':'SUPER 离线';
+  $('planner').className=pl.online?'green':'';
+ }
  $('phase').textContent=ctx.phase||'—';$('clock').textContent=new Date().toLocaleTimeString('zh-CN');
  ['x','y','z','speed'].forEach((k,i)=>$(k).textContent=(i===3?ctx.speed:ctx.position?.[i])?.toFixed(2)??'—');
  $('model').textContent=S.busy?'规划中…':S.llm?'LLM · MCP':'离线模板 · MCP';

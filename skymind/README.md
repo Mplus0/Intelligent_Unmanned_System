@@ -1,8 +1,8 @@
 # SkyMind | 无人机多模态交互仿真
 
-统一 Web 控制台支持手势直控、鼠标与隔空画轨、中文语音、三维航线和 MCP 独立授权。参见[两终端启动说明](QUICKSTART.md)。
+统一 Web 控制台支持手势直控、鼠标与隔空画轨、中文语音、三维航线和 MCP 独立授权，接入开源室内仓库 Gazebo Harmonic 场景与课程已编译的 SUPER 平滑轨迹规划器。参见[启动手册](QUICKSTART.md)。
 
-智能无人系统课程期末项目。支持手势、空中绘画与 MCP 自然语言任务；独立 Gazebo Harmonic 运动学仿真，支持无 Gazebo 的本地 mock。仅用于仿真，不接入真实无人机或飞控。
+智能无人系统课程期末项目。支持手势、空中绘画与 MCP 自然语言任务；支持 `--backend gazebo_super`（仓库 Gazebo + SUPER 规划器）、`--backend gazebo`（独立仓库运动学仿真）和 `--backend mock`（本地快速验证）。仅用于仿真，不接入真实无人机或飞控。
 
 - [Ubuntu 启动手册](QUICKSTART.md)
 - [MCP 说明](MCP_README.md)
@@ -10,6 +10,6 @@
 
 ## 验收范围
 
-已在 Mac Docker 中验证 Gazebo 后端、手势样图回放、绘画以及真实本地 Qwen + MCP 闭环。SUPER 的 yunque-M 外观网格和纹理已接入，SDF 静态校验通过。Ubuntu 24.04 已验证原生 Gazebo 窗口和摄像头接入。当前为运动学模型，不模拟旋翼动力学或 PX4。
+仓库 SDF（内置离线 AWS RoboMaker 货架与托盘车网格 + SUPER `yunque-M` 外观）与 SUPER 桥接逻辑已通过本地单元测试与静态校验。Ubuntu 24.04 原生 Gazebo + `super` 容器 `fsm_node` + 实时摄像头端到端联调需在 Ubuntu 本机按 [QUICKSTART.md](QUICKSTART.md) 实飞验收。当前为运动学跟踪仿真，不模拟旋翼动力学或 PX4。
 
 源码、依赖声明、模型素材和回归测试保留；本地 Python 环境、下载权重、录像、日志与验收产物不提交。模型权重由安装脚本按需下载。
